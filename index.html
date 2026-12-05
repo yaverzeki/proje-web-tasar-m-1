@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RidePulse | Gerçek Kullanıcı Yorumları & Araç İncelemeleri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- D3.js Görselleştirme Altyapısı (Karşılaştırma Radar Motoru) -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome İkonları -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: 'rgb(var(--brand-50) / <alpha-value>)',
+                            100: 'rgb(var(--brand-100) / <alpha-value>)',
+                            300: 'rgb(var(--brand-300) / <alpha-value>)',
+                            400: 'rgb(var(--brand-400) / <alpha-value>)',
+                            500: 'rgb(var(--brand-500) / <alpha-value>)',
+                            600: 'rgb(var(--brand-600) / <alpha-value>)',
+                            700: 'rgb(var(--brand-700) / <alpha-value>)',
+                            900: 'rgb(var(--brand-900) / <alpha-value>)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --brand-50: 239 246 255;
+            --brand-100: 219 234 254;
+            --brand-300: 147 197 253;
+            --brand-400: 96 165 250;
+            --brand-500: 59 130 246;
+            --brand-600: 37 99 235;
+            --brand-700: 29 78 216;
+            --brand-900: 30 58 138;
+        }
+
+        /* Koyu Tema (Karbon Modu) Uyum Katmanı */
+        html.dark-mode body {
+            background-color: #0b1120;
+            color: #e2e8f0;
+        }
+        html.dark-mode header {
+            background-color: rgba(15, 23, 42, 0.9);
+            border-color: #1e293b;
+        }
+        html.dark-mode header a.group span.text-slate-900,
+        html.dark-mode h1, html.dark-mode h2, html.dark-mode h3, html.dark-mode h4, html.dark-mode h5 {
+            color: #f8fafc;
+        }
+        html.dark-mode nav a {
+            color: #cbd5e1;
+        }
+        html.dark-mode #teknik-ozellikler,
+        html.dark-mode #karsilastirma-alani,
+        html.dark-mode #review-form-box,
+        html.dark-mode #reviews-container article,
+        html.dark-mode footer,
+        html.dark-mode #theme-popover,
+        html.dark-mode #add-car-modal > div,
+        html.dark-mode #auth-modal > div {
+            background-color: #0f172a;
+            border-color: #1e293b;
+            color: #e2e8f0;
+        }
+        html.dark-mode .compare-metric-card,
+        html.dark-mode #compare-radar-box {
+            background-color: #131c31;
+            border-color: #1e293b;
+        }
+        html.dark-mode .compare-bar-track {
+            background-color: #0b1120;
+        }
+        html.dark-mode #arac-secimi > div.border-brand-600 {
+            border-color: rgb(var(--brand-500));
+        }
+        html.dark-mode #teknik-ozellikler > div > div:first-child {
+            background-color: #131c31;
+        }
+        html.dark-mode #specs-grid > div,
+        html.dark-mode #star-selector,
+        html.dark-mode input,
+        html.dark-mode select,
+        html.dark-mode textarea {
+            background-color: #1e293b;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+        html.dark-mode .text-slate-600,
+        html.dark-mode .text-slate-700 {
+            color: #cbd5e1;
+        }
+        html.dark-mode .text-slate-500,
+        html.dark-mode .text-slate-400 {
+            color: #94a3b8;
+        }
+        html.dark-mode .border-slate-100,
+        html.dark-mode .border-slate-200 {
+            border-color: #1e293b;
+        }
+        html.dark-mode .bg-slate-50,
+        html.dark-mode .bg-slate-100 {
+            background-color: #1e293b;
+        }
+        html.dark-mode #car-segment {
+            background-color: #1e293b;
+            color: #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-600 selection:text-white transition-colors duration-300">
+
+    <!-- Üst Navigasyon -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-600/20 group-hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-heart-pulse text-base"></i>
+                </div>
+                <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Ride<span class="text-brand-600">Pulse</span></span>
+            </a>
+            <nav class="flex items-center gap-2 sm:gap-3 text-sm font-medium text-slate-600">
+                <a href="#arac-secimi" class="hover:text-brand-600 transition-colors hidden lg:inline">Araçlar</a>
+                <a href="#teknik-ozellikler" class="hover:text-brand-600 transition-colors hidden lg:inline">Özellikler</a>
+                <a href="#karsilastirma-alani" class="hover:text-brand-600 transition-colors hidden md:inline">Karşılaştır</a>
+                <a href="#kullanici-yorumlari" class="hover:text-brand-600 transition-colors hidden md:inline">Yorumlar</a>
+
+                <!-- İki Seçenekli Tema Geçişi (Açık / Koyu) -->
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Tema Seçimi">
+                    <button type="button" id="mode-light-btn" onclick="setSurfaceMode('light')" title="Açık Tema" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition-all">
+                        <i class="fa-solid fa-sun text-amber-500"></i>
+                        <span class="hidden sm:inline">Açık</span>
+                    </button>
+                    <button type="button" id="mode-dark-btn" onclick="setSurfaceMode('dark')" title="Koyu Tema" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all">
+                        <i class="fa-solid fa-moon text-indigo-400"></i>
+                        <span class="hidden sm:inline">Koyu</span>
+                    </button>
+                </div>
+
+                <button type="button" onclick="openAddCarModal()" class="inline-flex items-center gap-1.5 bg-white hover:bg-brand-50 text-brand-600 border border-brand-200 hover:border-brand-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-2xs">
+                    <i class="fa-solid fa-car-side"></i>
+                    <span class="hidden sm:inline">+ Araç Ekle</span>
+                    <span class="sm:hidden">Araç</span>
+                </button>
+                <button type="button" onclick="scrollToReviewForm()" class="bg-slate-900 hover:bg-brand-600 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm">
+                    + Deneyim Yaz
+                </button>
+                <!-- Üye Ol / Profil Alanı -->
+                <div id="auth-header-slot">
+                    <button type="button" onclick="openAuthModal('register')" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm shadow-brand-600/20">
+                        <i class="fa-regular fa-user"></i>
+                        <span>Üye Ol</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Bölümü -->
+    <section class="bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white py-12 sm:py-16 px-4">
+        <div class="max-w-5xl mx-auto text-center">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-xs font-semibold mb-4">
+                <i class="fa-solid fa-star text-amber-400"></i> Türkiye'nin En Popüler 6 Aracı Mercek Altında
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
+                Kağıt Üzerindeki Veriler Değil,<br class="hidden sm:inline"> <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-cyan-300">Gerçek Sürücü Deneyimleri</span>
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-lg max-w-2xl mx-auto mb-8 leading-relaxed">
+                Katalog rakamlarının ötesine geçin; şehir içi yakıt tüketiminden uzun yol konforuna, kronik detaylardan bakım maliyetlerine kadar araç sahiplerinin filtresiz notlarını keşfedin. İncelemek istediğiniz modeli seçin, gerçek deneyimleri okuyun ve kendi sürüş puanınızı ekleyin.
+            </p>
+        </div>
+    </section>
+
+    <!-- Ana İçerik Konteyneri -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 pb-20">
+
+        <!-- 1. BÖLÜM: Popüler & Topluluk Araç Seçim Kartları -->
+        <section id="arac-secimi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            <!-- Kartlar JavaScript ile dinamik oluşturulacak -->
+        </section>
+
+        <!-- Seçili Aracın Detaylı İnceleme Alanı -->
+        <div id="detay-alani" class="space-y-10">
+            
+            <!-- 2. BÖLÜM: Araç Özeti, Teknik Özellikler ve Detaylı Puan Kırılımı -->
+            <section id="teknik-ozellikler" class="scroll-mt-24 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-300">
+                <div class="grid grid-cols-1 lg:grid-cols-12">
+                    
+                    <!-- Sol Taraf: Görsel & Genel Bilgi -->
+                    <div class="lg:col-span-5 bg-slate-100 p-6 sm:p-8 flex flex-col justify-between relative">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span id="car-segment" class="px-3 py-1 bg-white text-slate-700 text-xs font-bold rounded-full shadow-sm">C-Sedan</span>
+                                    <a href="#arac-secimi" class="inline-flex items-center gap-1 px-2.5 py-1 bg-white/80 hover:bg-brand-600 text-slate-600 hover:text-white text-[11px] font-bold rounded-full border border-slate-200/80 transition">
+                                        <i class="fa-solid fa-arrow-up text-[10px]"></i> Tüm Araçlar
+                                    </a>
+                                </div>
+                                <div id="car-overall-badge" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full transition-all duration-300">
+                                    <i id="car-overall-star" class="fa-solid fa-star text-amber-500 text-sm"></i>
+                                    <span id="car-overall-score" class="font-extrabold text-slate-900 text-sm">4.5</span>
+                                    <span class="text-xs text-slate-500">/ 5</span>
+                                </div>
+                            </div>
+
+                            <h2 id="car-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Fiat Egea Sedan</h2>
+                            <p id="car-subtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">1.4 Fire 95 HP Urban • Benzin / Manuel</p>
+
+                            <!-- Çoklu Gerçek Fotoğraf Galerisi (Dış, İç Kokpit, Motor) -->
+                            <div class="my-4">
+                                <div class="rounded-2xl overflow-hidden shadow-md bg-slate-200 aspect-video flex items-center justify-center relative group">
+                                    <img id="car-image" src="" alt="Araç Görseli" onclick="openLightbox()" class="w-full h-full object-cover cursor-zoom-in transition-transform duration-500 group-hover:scale-[1.02]">
+                                    
+                                    <!-- Sol Üst: Aktif Açı Kategorisi (Dış / İç Kokpit / Motor) -->
+                                    <div class="absolute top-2.5 left-2.5 bg-brand-600/90 backdrop-blur-sm text-white text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 shadow-sm">
+                                        <i id="car-photo-icon" class="fa-solid fa-car"></i>
+                                        <span id="car-photo-category">Dış Görünüm</span>
+                                    </div>
+
+                                    <!-- Sağ Üst: Fotoğraf Sayacı & Tam Ekran Büyütme -->
+                                    <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                                        <span id="car-photo-counter" class="bg-slate-900/80 backdrop-blur-sm text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">1 / 4</span>
+                                        <button type="button" onclick="openLightbox()" title="Tam Ekran İncele" class="w-7 h-7 rounded-lg bg-slate-900/80 hover:bg-brand-600 text-white flex items-center justify-center transition">
+                                            <i class="fa-solid fa-expand text-xs"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Sol / Sağ Hızlı Geçiş Okları -->
+                                    <button type="button" onclick="changePhoto(-1)" title="Önceki Açı" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-brand-600 text-white flex items-center justify-center transition">
+                                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                                    </button>
+                                    <button type="button" onclick="changePhoto(1)" title="Sonraki Açı" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-brand-600 text-white flex items-center justify-center transition">
+                                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                                    </button>
+
+                                    <!-- Alt Açıklama Şeridi -->
+                                    <div class="absolute bottom-2 inset-x-2.5 bg-slate-900/80 backdrop-blur-sm text-white text-[11px] px-3 py-1 rounded-lg truncate">
+                                        <span id="car-photo-credit">Gerçek Çekim</span>
+                                    </div>
+                                </div>
+
+                                <!-- Küçük Önizleme (Thumbnail) Seçici Şeridi -->
+                                <div id="car-thumbnails" class="grid grid-cols-4 gap-2 mt-2.5 overflow-visible">
+                                    <!-- Küçük fotoğraflar JS ile doldurulacak -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="car-summary" class="text-xs sm:text-sm text-slate-600 leading-relaxed bg-white/80 p-3.5 rounded-2xl border border-slate-200/70">
+                            Geniş iç hacmi, 520 litrelik devasa bagajı ve yaygın servis ağı ile Türkiye yollarının en mantıklı aile otomobili.
+                        </p>
+                    </div>
+
+                    <!-- Sağ Taraf: Teknik Özellikler, Dinamik Puan Barları ve Artı/Eksi -->
+                    <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                        <div>
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-microchip text-brand-600"></i> Teknik Veriler & Performans
+                            </h3>
+                            <div id="specs-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                <!-- Teknik veriler JS ile doldurulacak -->
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-simple text-brand-600"></i> Kullanıcı Deneyim Puanları
+                            </h3>
+                            <div id="ratings-breakdown" class="space-y-3">
+                                <!-- Puan barları JS ile doldurulacak -->
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                            <div class="bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-4">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 mb-2 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-plus"></i> Sevilen Yönler
+                                </h4>
+                                <ul id="car-pros" class="space-y-1.5 text-xs text-slate-700"></ul>
+                            </div>
+                            <div class="bg-rose-50/70 border border-rose-200/70 rounded-2xl p-4">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-700 mb-2 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-minus"></i> Geliştirilebilir Yönler
+                                </h4>
+                                <ul id="car-cons" class="space-y-1.5 text-xs text-slate-700"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2.5 BÖLÜM: D3.js Radar & Dinamik Metrik Karşılaştırma Altyapısı -->
+            <section id="karsilastirma-alani" class="scroll-mt-24 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-300">
+                <div class="p-6 sm:p-8 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-2">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold uppercase tracking-wider">
+                                <i class="fa-solid fa-chart-pie"></i> D3.js Görsel Karşılaştırma Motoru
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                                Çok Eksenli Analiz
+                            </span>
+                        </div>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Araçları Görsel Olarak Kıyasla</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Klasik tablolar yerine etkileşimli D3.js radar grafiği ve oransal performans barlarıyla 3 modeli aynı anda analiz edin.</p>
+                    </div>
+                    <div class="flex items-center gap-2 self-start md:self-auto">
+                        <button type="button" onclick="resetComparison()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-600 text-xs font-bold transition">
+                            <i class="fa-solid fa-rotate-left"></i> Sıfırla
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3 Slotlu Renk Kodlu Model Seçim Kartları -->
+                <div id="compare-selectors" class="grid grid-cols-1 md:grid-cols-3 gap-4 p-6 sm:px-8 bg-slate-50/70 border-b border-slate-100">
+                    <!-- JS ile doldurulacak -->
+                </div>
+
+                <!-- Ana Karşılaştırma Sahnesi: Sol D3 Radar Grafiği + Sağ Dinamik Metrik Bar Matrisi -->
+                <div class="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Sol Kolon (5 birim): D3.js Radar / Örümcek Ağı Grafiği -->
+                    <div id="compare-radar-box" class="lg:col-span-5 bg-slate-50/80 border border-slate-200/80 rounded-3xl p-5 flex flex-col items-center justify-between relative">
+                        <div class="w-full flex items-center justify-between mb-2">
+                            <div>
+                                <h4 class="text-sm font-extrabold text-slate-900">Denge & Karakter Radarı</h4>
+                                <p class="text-[11px] text-slate-500">5 temel kriterde canlı kullanıcı skoru (0 - 5.0)</p>
+                            </div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-50 text-brand-600">D3 SVG</span>
+                        </div>
+
+                        <div id="d3-radar-container" class="w-full flex items-center justify-center my-2 min-h-[290px]">
+                            <!-- D3.js SVG buraya çizilecek -->
+                        </div>
+
+                        <!-- Radar Lejantı -->
+                        <div id="compare-radar-legend" class="w-full flex flex-wrap items-center justify-center gap-3 pt-3 border-t border-slate-200/70 text-xs font-bold">
+                            <!-- JS ile doldurulacak -->
+                        </div>
+                    </div>
+
+                    <!-- Sağ Kolon (7 birim): Kategori Filtreli Dinamik Bar Matrisi -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-layer-group text-brand-600"></i> Oransal Teknik & Deneyim Metrikleri
+                            </h4>
+                            <!-- Kriter Filtre Sekmeleri -->
+                            <div id="compare-filter-pills" class="inline-flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl">
+                                <button type="button" onclick="setCompareFilter('all')" data-filter="all" class="compare-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-2xs transition">Tümü</button>
+                                <button type="button" onclick="setCompareFilter('perf')" data-filter="perf" class="compare-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Performans</button>
+                                <button type="button" onclick="setCompareFilter('utility')" data-filter="utility" class="compare-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Kapasite & Tüketim</button>
+                                <button type="button" onclick="setCompareFilter('scores')" data-filter="scores" class="compare-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition">Puanlar</button>
+                            </div>
+                        </div>
+
+                        <div id="compare-matrix-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Dinamik metrik kartları JS ile doldurulacak -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. BÖLÜM: Kullanıcı Deneyimleri, Yorumlar ve Yorum Ekleme Formu -->
+            <section id="kullanici-yorumlari" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- Sol Kolon (7 birim): Yorum Listesi -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-xl font-extrabold text-slate-900">Gerçek Sürücü Yorumları</h3>
+                            <p class="text-sm text-slate-500"><span id="review-car-name" class="font-semibold text-slate-700">Fiat Egea</span> sahiplerinin paylaştığı deneyimler</p>
+                        </div>
+                        <span id="review-count-badge" class="px-3 py-1 bg-brand-50 text-brand-700 text-xs font-bold rounded-full">3 Yorum</span>
+                    </div>
+
+                    <div id="reviews-container" class="space-y-4">
+                        <!-- Yorum kartları JS ile buraya basılacak -->
+                    </div>
+                </div>
+
+                <!-- Sağ Kolon (5 birim): Yeni Deneyim & Puan Ekleme Formu -->
+                <div class="lg:col-span-5">
+                    <div id="review-form-box" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-7 sticky top-24">
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-1">Deneyimini Paylaş</h3>
+                        <p class="text-xs text-slate-500 mb-5">Seçili araç (<span id="form-car-name" class="font-semibold text-brand-600">Fiat Egea</span>) hakkındaki görüşlerini ve puanını ekle.</p>
+
+                        <form id="add-review-form" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Adınız / Kullanıcı Adınız</label>
+                                <input type="text" id="reviewer-name" required placeholder="Örn: Ahmet Y." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Kullanım Süresi / KM</label>
+                                    <input type="text" id="reviewer-usage" required placeholder="Örn: 2 Yıl / 35.000 km" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1">Genel Puanınız</label>
+                                    <div id="star-selector" class="flex items-center gap-1.5 h-[42px] px-3 rounded-xl border border-slate-200 bg-slate-50">
+                                        <button type="button" data-val="1" class="star-btn text-amber-400 text-lg hover:scale-110 transition" title="1 Yıldız - Çok Kötü"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" data-val="2" class="star-btn text-amber-400 text-lg hover:scale-110 transition" title="2 Yıldız - Kötü"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" data-val="3" class="star-btn text-amber-400 text-lg hover:scale-110 transition" title="3 Yıldız - Orta"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" data-val="4" class="star-btn text-amber-400 text-lg hover:scale-110 transition" title="4 Yıldız - İyi"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" data-val="5" class="star-btn text-amber-400 text-lg hover:scale-110 transition" title="5 Yıldız - Mükemmel"><i class="fa-solid fa-star"></i></button>
+                                        <span id="selected-star-text" class="ml-auto text-xs font-bold text-slate-600">5/5</span>
+                                    </div>
+                                    <input type="hidden" id="reviewer-rating" value="5">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Deneyim Başlığı</label>
+                                <input type="text" id="reviewer-title" required placeholder="Örn: Tam bir fiyat/performans aile aracı" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Detaylı Yorumunuz</label>
+                                <textarea id="reviewer-comment" rows="3" required placeholder="Yakıt tüketimi, konforu, yol tutuşu ve servis deneyiminizden bahsedin..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-md shadow-brand-600/20 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i> Deneyimi Yayınla
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="bg-white border-t border-slate-200 py-8 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-semibold text-slate-700 mb-1">RidePulse — Araç İnceleme ve Kullanıcı Deneyim Platformu</p>
+            <p>Eğitim ve proje sunumu amacıyla hazırlanmış interaktif prototip.</p>
+        </div>
+    </footer>
+
+    <!-- Özel Bildirim Kutusu (Alert yerine Toast Notification) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+            <div id="toast-icon-wrap" class="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i id="toast-icon" class="fa-solid fa-check"></i>
+            </div>
+            <div>
+                <p id="toast-title" class="text-sm font-bold">Başarılı!</p>
+                <p id="toast-msg" class="text-xs text-slate-300">Deneyiminiz listeye eklendi.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tam Ekran Fotoğraf İnceleme Penceresi (Lightbox Modal) -->
+    <div id="photo-lightbox" onclick="closeLightboxOnBackdrop(event)" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden items-center justify-center p-4 sm:p-6">
+        <div class="max-w-5xl w-full bg-slate-900 border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span id="lightbox-category" class="bg-brand-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg">İç Kokpit</span>
+                    <span id="lightbox-title" class="text-white font-bold text-sm sm:text-base">Fiat Egea Sedan</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="lightbox-counter" class="text-xs font-semibold text-slate-400">1 / 4</span>
+                    <button type="button" onclick="closeLightbox()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-white flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="relative bg-black flex items-center justify-center max-h-[72vh] overflow-hidden">
+                <img id="lightbox-image" src="" alt="Detaylı Araç Görseli" class="max-h-[72vh] w-auto max-w-full object-contain">
+                <button type="button" onclick="changePhoto(-1)" class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-brand-600 text-white flex items-center justify-center transition border border-slate-700">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <button type="button" onclick="changePhoto(1)" class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-brand-600 text-white flex items-center justify-center transition border border-slate-700">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="px-4 sm:px-6 py-3 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                <span id="lightbox-caption" class="font-medium">Gerçek Çekim</span>
+                <span class="text-slate-400">Klavyeden sağ/sol ok tuşlarıyla geçiş yapabilirsiniz</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ziyaretçi Araç Ekleme Modal Penceresi -->
+    <div id="add-car-modal" onclick="closeAddCarOnBackdrop(event)" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
+            <!-- Modal Üst Başlık -->
+            <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shadow-md shadow-brand-600/30">
+                        <i class="fa-solid fa-car-side text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold tracking-tight">Kendi Aracını RidePulse'a Ekle</h3>
+                        <p class="text-xs text-slate-300">Aracının teknik bilgilerini ve ilk sürüş deneyimini toplulukla paylaş.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAddCarModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form Gövdesi -->
+            <form id="add-car-form" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- 1. Temel Kimlik Bilgileri -->
+                <div>
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-brand-600 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-id-card"></i> Araç Kimlik Bilgileri
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Marka & Model *</label>
+                            <input type="text" id="new-car-name" required placeholder="Örn: Volkswagen Golf 8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Motor / Paket / Vites *</label>
+                            <input type="text" id="new-car-subtitle" required placeholder="Örn: 1.0 eTSI 110 HP Style • DSG" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Kasa Tipi / Segment *</label>
+                            <select id="new-car-segment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                                <option value="C-Hatchback">C-Hatchback</option>
+                                <option value="C-Sedan">C-Sedan</option>
+                                <option value="B-Hatchback">B-Hatchback</option>
+                                <option value="C-SUV">C-SUV</option>
+                                <option value="B-SUV">B-SUV</option>
+                                <option value="Elektrikli SUV">Elektrikli SUV</option>
+                                <option value="D-Sedan">D-Sedan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Model Yılı (Opsiyonel)</label>
+                            <input type="text" id="new-car-year" maxlength="4" placeholder="Örn: 2024" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Teknik Özellikler -->
+                <div class="pt-3 border-t border-slate-100">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-brand-600 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-sliders"></i> Temel Teknik Veriler
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Motor Gücü *</label>
+                            <input type="text" id="new-car-hp" required placeholder="Örn: 110 HP" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Yakıt / Menzil *</label>
+                            <input type="text" id="new-car-fuel" required placeholder="Örn: 5.8 L / 100km" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Bagaj Hacmi *</label>
+                            <input type="text" id="new-car-trunk" required placeholder="Örn: 381 Litre" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">0-100 km/s</label>
+                            <input type="text" id="new-car-accel" placeholder="Örn: 10.2 Saniye" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Şanzıman</label>
+                            <input type="text" id="new-car-gear" placeholder="Örn: 7 İleri Otomatik" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Çekiş Tipi</label>
+                            <input type="text" id="new-car-drive" placeholder="Örn: Önden Çekiş" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Araç Fotoğrafı (Cihazdan Yükleme veya URL) -->
+                <div class="pt-3 border-t border-slate-100">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-brand-600 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-camera"></i> Araç Fotoğrafı
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-center">
+                        <div>
+                            <label for="new-car-file" class="cursor-pointer flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed border-slate-300 hover:border-brand-500 bg-slate-50 hover:bg-brand-50/40 transition text-center">
+                                <i class="fa-solid fa-cloud-arrow-up text-brand-600 text-xl mb-1"></i>
+                                <span id="new-car-file-label" class="text-xs font-bold text-slate-700">Cihazdan Fotoğraf Seç</span>
+                                <span class="text-[11px] text-slate-400 mt-0.5">JPG, PNG veya WEBP</span>
+                            </label>
+                            <input type="file" id="new-car-file" accept="image/*" class="hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">veya Görsel Bağlantısı (URL)</label>
+                            <input type="url" id="new-car-url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                            <p class="text-[11px] text-slate-400 mt-1">Boş bırakılırsa segmentine uygun temsili araç görseli atanır.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Sahip Bilgisi, Puan & İlk Deneyim -->
+                <div class="pt-3 border-t border-slate-100">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-brand-600 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-star"></i> İlk Sürüş Değerlendirmen
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Adınız *</label>
+                            <input type="text" id="new-car-owner" required placeholder="Örn: Kerem A." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Kullanım Süresi *</label>
+                            <input type="text" id="new-car-usage" required placeholder="Örn: 1.5 Yıl / 22.000 km" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Genel Puanın *</label>
+                            <select id="new-car-rating" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                                <option value="5">★★★★★ (5.0 - Mükemmel)</option>
+                                <option value="4" selected>★★★★☆ (4.0 - Çok İyi)</option>
+                                <option value="3">★★★☆☆ (3.0 - Ortalama)</option>
+                                <option value="2">★★☆☆☆ (2.0 - Zayıf)</option>
+                                <option value="1">★☆☆☆☆ (1.0 - Kötü)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">En Sevdiğin Yönü (Artı)</label>
+                            <input type="text" id="new-car-pro" placeholder="Örn: Yol tutuşu ve malzeme kalitesi" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Eksik Bulduğun Yönü (Eksi)</label>
+                            <input type="text" id="new-car-con" placeholder="Örn: Bakım maliyetleri biraz yüksek" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kısa Sürüş Yorumun *</label>
+                        <textarea id="new-car-comment" rows="2" required placeholder="Aracın yakıt tüketimi, konforu ve günlük kullanım deneyiminiz..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition"></textarea>
+                    </div>
+                </div>
+
+                <!-- Alt Butonlar -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeAddCarModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition">
+                        Vazgeç
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-brand-600/20 transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Aracı Listeye Ekle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Üye Ol / Giriş Yap Modal Penceresi -->
+    <div id="auth-modal" onclick="closeAuthOnBackdrop(event)" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
+            <!-- Modal Üst Başlık -->
+            <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shadow-md shadow-brand-600/30">
+                        <i class="fa-solid fa-heart-pulse text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold tracking-tight">RidePulse Üyelik</h3>
+                        <p class="text-xs text-slate-300">Deneyimlerini kaydet, garajını oluştur.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAuthModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Sekme Seçici (Üye Ol / Giriş Yap) -->
+            <div class="px-6 pt-5">
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl">
+                    <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-2xs transition">
+                        Üye Ol
+                    </button>
+                    <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition">
+                        Giriş Yap
+                    </button>
+                </div>
+            </div>
+
+            <!-- Üye Ol Formu -->
+            <form id="register-form" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ad Soyad *</label>
+                        <input type="text" id="reg-fullname" required placeholder="Örn: Ahmet Yılmaz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Şehir</label>
+                        <input type="text" id="reg-city" placeholder="Örn: İstanbul" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">E-Posta Adresi *</label>
+                    <input type="email" id="reg-email" required placeholder="ornek@eposta.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Kullandığınız Araç (Opsiyonel)</label>
+                    <input type="text" id="reg-car" placeholder="Örn: Fiat Egea 1.4 Fire" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Şifre *</label>
+                    <input type="password" id="reg-password" minlength="4" required placeholder="En az 4 karakter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+
+                <label class="flex items-start gap-2.5 text-xs text-slate-500 cursor-pointer select-none pt-1">
+                    <input type="checkbox" required class="mt-0.5 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                    <span>Sürücü topluluğu kurallarını ve deneyim paylaşım koşullarını kabul ediyorum.</span>
+                </label>
+
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-plus"></i> Üyeliği Tamamla
+                </button>
+            </form>
+
+            <!-- Giriş Yap Formu -->
+            <form id="login-form" class="p-6 space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">E-Posta Adresi *</label>
+                    <input type="email" id="login-email" required placeholder="ornek@eposta.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Şifre *</label>
+                    <input type="password" id="login-password" required placeholder="Şifreniz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition">
+                </div>
+
+                <button type="submit" class="w-full bg-slate-900 hover:bg-brand-600 text-white font-bold py-3 px-4 rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Giriş Yap
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Uygulama Mantığı -->
+    <script>
+        // 1. VERİ SETİ: 3 Popüler ve Bilinir Araç (Dış, Arka, İç Kokpit ve Motor Fotoğraflarıyla)
+        const carsData = [
+            {
+                id: 'egea',
+                name: 'Fiat Egea Sedan',
+                subtitle: '1.4 Fire 95 HP Urban • Benzin / Manuel',
+                segment: 'C-Sedan',
+                tag: 'Fiyat / Performans Lideri',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Tipo_Sedan_Facelift_Leonberg_2022_1X7A0412.jpg?width=960',
+                photoCredit: 'Gerçek Çekim • Makyajlı Kasa Ön Görünüm',
+                fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Egea_in_Pendik_Istanbul.jpg?width=960',
+                gallery: [
+                    {
+                        category: 'Dış Görünüm',
+                        shortLabel: 'Dış Ön',
+                        icon: 'fa-car',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Tipo_Sedan_Facelift_Leonberg_2022_1X7A0412.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Egea_in_Pendik_Istanbul.jpg?width=960',
+                        credit: 'Gerçek Çekim • Aynı Araç Ön & Yan Dış Görünüm'
+                    },
+                    {
+                        category: 'Arka & Bagaj Hattı',
+                        shortLabel: 'Arka Profil',
+                        icon: 'fa-car-rear',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Tipo_Sedan_Facelift_Leonberg_2022_1X7A0513.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Tipo_Sedan_Facelift_Leonberg_2022_1X7A0412.jpg?width=960',
+                        credit: 'Gerçek Çekim • Aynı Araç Arka Profil ve 520L Bagaj Hattı'
+                    },
+                    {
+                        category: 'İç Mekan & Kokpit',
+                        shortLabel: 'İç Kokpit',
+                        icon: 'fa-steering-wheel',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Tipo_My2021_Interior.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/2018_Fiat_Tipo_Interior.jpg?width=960',
+                        credit: 'Gerçek Çekim • 10.25" UConnect Ekran, Direksiyon ve Ön Konsol'
+                    },
+                    {
+                        category: 'Motor (1.4 FIRE 16V)',
+                        shortLabel: 'Motor',
+                        icon: 'fa-gears',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/2008_FIAT_500_1.4_Lounge.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Fiat_Fire_engine.jpg?width=960',
+                        credit: 'Gerçek Çekim • 1.4 Litre 16V FIRE Atmosferik Benzinli Motor Bölmesi'
+                    }
+                ],
+                summary: 'Geniş iç hacmi, 520 litrelik devasa bagajı ve yaygın servis ağı ile Türkiye yollarının en mantıklı aile otomobili.',
+                specs: [
+                    { label: 'Motor Gücü', value: '95 HP', icon: 'fa-gauge-high' },
+                    { label: 'Yakıt Tüketimi', value: '6.4 L / 100km', icon: 'fa-gas-pump' },
+                    { label: 'Bagaj Hacmi', value: '520 Litre', icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: '11.8 Saniye', icon: 'fa-stopwatch' },
+                    { label: 'Şanzıman', value: '6 İleri Manuel', icon: 'fa-gears' },
+                    { label: 'Çekiş Tipi', value: 'Önden Çekiş', icon: 'fa-road' }
+                ],
+                ratings: {
+                    konfor: 4.1,
+                    yakit: 4.3,
+                    performans: 3.6,
+                    fiyatPerformans: 4.9
+                },
+                pros: [
+                    'Sınıfının en geniş bagaj hacmi (520L)',
+                    'Uygun yedek parça ve bakım maliyetleri',
+                    'İkinci el piyasasında çok hızlı satılması'
+                ],
+                cons: [
+                    '1.4 atmosferik motor yokuşlarda devir istiyor',
+                    'Yüksek hızlarda kabin içi rüzgar sesi'
+                ],
+                reviews: [
+                    {
+                        author: 'Mehmet K.',
+                        usage: '3 Yıl / 48.000 km',
+                        rating: 5,
+                        title: 'Tam bir aile dostu, üzmez',
+                        comment: '2 çocuklu bir aile olarak bagajına ne koysak sığıyor. Şehir içi yakıtı sakin kullanımda gayet makul. Bakım masrafları diğer markaların yarısı kadar.',
+                        date: '2 gün önce',
+                        likes: 14
+                    },
+                    {
+                        author: 'Selin A.',
+                        usage: '1.5 Yıl / 22.000 km',
+                        rating: 4,
+                        title: 'Şehir içi ideal, uzun yolda biraz sakin kalıyor',
+                        comment: 'Direksiyonun City modu park ederken inanılmaz rahatlık sağlıyor. Tek eksiği uzun yolda sollamalarda vites küçültmek gerekmesi.',
+                        date: '1 hafta önce',
+                        likes: 8
+                    },
+                    {
+                        author: 'Hakan Y.',
+                        usage: '4 Yıl / 76.000 km',
+                        rating: 5,
+                        title: 'Sanayinin yolunu unutturan sağlamlık',
+                        comment: '76 bin kilometredir sadece periyodik bakıma girdim. Bozuk köy yollarında bile süspansiyonları darbeyi güzel emiyor, yerden yüksekliği büyük avantaj.',
+                        date: '3 hafta önce',
+                        likes: 21
+                    },
+                    {
+                        author: 'Oğuzhan B.',
+                        usage: '1 Yıl / 14.000 km',
+                        rating: 4,
+                        title: 'Beklentiyi doğru koyunca çok memnun ediyor',
+                        comment: 'Spor araba performansı beklemiyorsanız fiyatına göre sunduğu donanım, genişlik ve multimedya ekranı fazlasıyla yeterli.',
+                        date: '1 ay önce',
+                        likes: 6
+                    }
+                ]
+            },
+            {
+                id: 'clio',
+                name: 'Renault Clio',
+                subtitle: '1.0 TCe X-Tronic 90 HP • Benzin / Otomatik',
+                segment: 'B-Hatchback',
+                tag: 'Şehir İçi Favorisi',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_(2023)_1X7A1577.jpg?width=960',
+                photoCredit: 'Gerçek Çekim • Günlük Sokak',
+                fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_IMG_4181.jpg?width=960',
+                gallery: [
+                    {
+                        category: 'Dış Görünüm',
+                        shortLabel: 'Dış Ön',
+                        icon: 'fa-car',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_(2023)_1X7A1577.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_IMG_4181.jpg?width=960',
+                        credit: 'Gerçek Çekim • Yeni Nesil Ön Izgara ve LED Far İmzası'
+                    },
+                    {
+                        category: 'Arka & Yan Açı',
+                        shortLabel: 'Arka Profil',
+                        icon: 'fa-car-rear',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_(2023)_1X7A1579.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_(2023)_1X7A1577.jpg?width=960',
+                        credit: 'Gerçek Çekim • Aynı Araç Arka Tasarım ve Kompakt Gövde Hatları'
+                    },
+                    {
+                        category: 'İç Mekan & Kokpit',
+                        shortLabel: 'İç Kokpit',
+                        icon: 'fa-steering-wheel',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/2019_Renault_Clio_Iconic_TCe_100_Interior.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_(2023)_1X7A1577.jpg?width=960',
+                        credit: 'Gerçek Çekim • Sürücü Odaklı Akıllı Kokpit, Direksiyon ve Multimedya'
+                    },
+                    {
+                        category: 'Motor (1.0 TCe Turbo)',
+                        shortLabel: 'Motor',
+                        icon: 'fa-gears',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/H4Dt_1.0_Tce_101cv.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Renault_Clio_V_(2023)_1X7A1577.jpg?width=960',
+                        credit: 'Gerçek Çekim • Kaput Altı 1.0 TCe (H4Dt) Turbo Benzinli Motor'
+                    }
+                ],
+                summary: 'Modern tasarımı, pürüzsüz otomatik şanzımanı ve düşük yakıt tüketimiyle özellikle şehir içi kullanımın yıldızı.',
+                specs: [
+                    { label: 'Motor Gücü', value: '90 HP Turbo', icon: 'fa-gauge-high' },
+                    { label: 'Yakıt Tüketimi', value: '5.5 L / 100km', icon: 'fa-gas-pump' },
+                    { label: 'Bagaj Hacmi', value: '391 Litre', icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: '12.4 Saniye', icon: 'fa-stopwatch' },
+                    { label: 'Şanzıman', value: 'Otomatik (CVT)', icon: 'fa-gears' },
+                    { label: 'Çekiş Tipi', value: 'Önden Çekiş', icon: 'fa-road' }
+                ],
+                ratings: {
+                    konfor: 4.3,
+                    yakit: 4.7,
+                    performans: 4.2,
+                    fiyatPerformans: 4.5
+                },
+                pros: [
+                    '1.0 Turbo motorun şehir içi atikliği',
+                    'Sınıf standartlarının üzerinde şık kokpit',
+                    'Park kolaylığı ve düşük yakıt tüketimi'
+                ],
+                cons: [
+                    'Arka diz mesafesi uzun boylular için dar',
+                    'Süspansiyonlar bozuk yollarda biraz sert'
+                ],
+                reviews: [
+                    {
+                        author: 'Burak T.',
+                        usage: '2 Yıl / 31.000 km',
+                        rating: 5,
+                        title: 'İstanbul trafiğinde büyük rahatlık',
+                        comment: 'X-Tronic şanzıman hiç sarsıntı yapmıyor. Turbo motor sayesinde ara hızlanmaları çok tatmin edici, yakıtı da kokluyor.',
+                        date: '4 gün önce',
+                        likes: 19
+                    },
+                    {
+                        author: 'Zeynep D.',
+                        usage: '1 Yıl / 15.000 km',
+                        rating: 4,
+                        title: 'Tasarımı ve sürüş hissi çok keyifli',
+                        comment: 'İlk aracım olarak aldım, boyutları sayesinde her yere kolayca park edebiliyorum. Arka koltuklar biraz dar ama iki kişi için mükemmel.',
+                        date: '2 hafta önce',
+                        likes: 11
+                    },
+                    {
+                        author: 'Mert E.',
+                        usage: '2.5 Yıl / 41.000 km',
+                        rating: 5,
+                        title: 'Uzun yolda bile şaşırtıcı derecede oturaklı',
+                        comment: 'B segmenti olmasına rağmen otoyol hızlarında güven veriyor. LED farlarının gece aydınlatması kendi sınıfının çok üzerinde.',
+                        date: '1 ay önce',
+                        likes: 15
+                    }
+                ]
+            },
+            {
+                id: 'togg',
+                name: 'Togg T10X',
+                subtitle: 'V2 RWD Uzun Menzil • %100 Elektrikli',
+                segment: 'C-SUV Elektrikli',
+                tag: 'Teknoloji & Konfor',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_T10X_Grey.jpg?width=960',
+                photoCredit: 'Gerçek Çekim • Ankara',
+                fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_T10X,_Istanbul_(P1180131).jpg?width=960',
+                gallery: [
+                    {
+                        category: 'Dış Görünüm',
+                        shortLabel: 'Dış Ön',
+                        icon: 'fa-car',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_T10X_Grey.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_Models.jpg?width=960',
+                        credit: 'Gerçek Çekim • Ankara (Kula Grisi C-SUV Dış Görünüm)'
+                    },
+                    {
+                        category: 'Farklı Dış Açı',
+                        shortLabel: 'Yan / Ön Açı',
+                        icon: 'fa-road',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_Models.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Togg_C-SUVside.jpg?width=960',
+                        credit: 'Gerçek Çekim • Ankara (Kula Grisi T10X Dış Profil)'
+                    },
+                    {
+                        category: 'İç Kokpit & Uçtan Uca Ekran',
+                        shortLabel: 'İç Kokpit',
+                        icon: 'fa-display',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_T10X_Interior.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_interior.jpg?width=960',
+                        credit: 'Gerçek Çekim • Uçtan Uca Dijital Kokpit Ekranları ve Direksiyon'
+                    },
+                    {
+                        category: 'Orta Konsol & İç Yaşam',
+                        shortLabel: 'Konsol',
+                        icon: 'fa-couch',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_interior.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_T10X_Interior.jpg?width=960',
+                        credit: 'Gerçek Çekim • Dokunmatik Kontrol Paneli, Vites Seçici ve Kabin'
+                    },
+                    {
+                        category: 'Elektrikli Güç & Trugo Şarj',
+                        shortLabel: 'Güç & Şarj',
+                        icon: 'fa-bolt',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Trugo.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Togg_T10X_Grey.jpg?width=960',
+                        credit: 'Gerçek Çekim • 160 kW (218 HP) Elektrikli Sistem & Trugo DC Hızlı Şarj'
+                    }
+                ],
+                summary: 'Uçtan uca dijital ekranları, sessiz sürüşü, yüksek performansı ve geniş SUV yaşam alanıyla yeni nesil mobilite deneyimi.',
+                specs: [
+                    { label: 'Motor Gücü', value: '218 HP (160 kW)', icon: 'fa-bolt' },
+                    { label: 'Menzil (WLTP)', value: '523 km', icon: 'fa-battery-full' },
+                    { label: 'Bagaj Hacmi', value: '441 Litre', icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: '7.8 Saniye', icon: 'fa-stopwatch' },
+                    { label: 'Hızlı Şarj', value: '28 dk (%20-80)', icon: 'fa-charging-station' },
+                    { label: 'Çekiş Tipi', value: 'Arkadan İtiş', icon: 'fa-road' }
+                ],
+                ratings: {
+                    konfor: 4.8,
+                    yakit: 4.9,
+                    performans: 4.9,
+                    fiyatPerformans: 4.5
+                },
+                pros: [
+                    'İnanılmaz sessiz kabin ve üst düzey yalıtım',
+                    '218 beygirlik anlık tork ile spor araba ivmelenmesi',
+                    'Evden şarj edildiğinde çok düşük enerji maliyeti'
+                ],
+                cons: [
+                    'Uzun yolda tatil dönemlerinde şarj istasyonu planlaması',
+                    'Yazılım güncellemeleri sonrası nadir ekran sıfırlamaları'
+                ],
+                reviews: [
+                    {
+                        author: 'Caner Ö.',
+                        usage: '1 Yıl / 24.000 km',
+                        rating: 5,
+                        title: 'Elektrikli araca geçince benzinliye dönmek imkansız',
+                        comment: 'Sessizliği, hızlanması ve ekran kalitesi premium segment araçları aratmıyor. Evde gece tarifesinden şarj edince maliyeti neredeyse bedava.',
+                        date: 'Dün',
+                        likes: 27
+                    },
+                    {
+                        author: 'Emre S.',
+                        usage: '8 Ay / 14.500 km',
+                        rating: 4,
+                        title: 'Konfor ve yol tutuş muazzam',
+                        comment: 'Bataryalar tabanda olduğu için ağırlık merkezi çok dengeli, virajlara çok güvenle giriyor. Yazılım güncellemeleriyle her ay daha da iyileşiyor.',
+                        date: '3 hafta önce',
+                        likes: 16
+                    },
+                    {
+                        author: 'Derya K.',
+                        usage: '1.5 Yıl / 32.000 km',
+                        rating: 5,
+                        title: 'Uzun yolda bile planlamayla çok keyifli',
+                        comment: 'İstanbul-İzmir arasını tek şarj molasıyla rahatça gidiyoruz. Mola verdiğimizde kahve içene kadar batarya %80 dolmuş oluyor, iç mekan ferahlığı harika.',
+                        date: '1 ay önce',
+                        likes: 31
+                    },
+                    {
+                        author: 'Tolga A.',
+                        usage: '6 Ay / 9.200 km',
+                        rating: 5,
+                        title: 'Meridian ses sistemi ve ekranlar bambaşka',
+                        comment: 'Akşam sürüşlerinde ambiyans aydınlatması ve ses kalitesi yolculuğu terapiye çeviriyor. Sürücü destek asistanları yoğun trafikte yorgunluğu sıfıra indiriyor.',
+                        date: '1 ay önce',
+                        likes: 18
+                    },
+                    {
+                        author: 'Serkan M.',
+                        usage: '1 Yıl / 19.000 km',
+                        rating: 4,
+                        title: 'Kış tüketimi biraz artıyor ama genel deneyim zirvede',
+                        comment: 'Soğuk havalarda ısıtma açıkken menzil yaklaşık %15 düşüyor fakat evden şarj imkanı olan biri için bu durum hiçbir sorun teşkil etmiyor.',
+                        date: '2 ay önce',
+                        likes: 12
+                    }
+                ]
+            },
+            {
+                id: 'corolla',
+                name: 'Toyota Corolla',
+                subtitle: '1.8 Hybrid Dream 140 HP • Hibrit / e-CVT',
+                segment: 'C-Sedan Hibrit',
+                tag: 'Düşük Yakıt & Sorunsuzluk',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_3379.jpg?width=960',
+                photoCredit: 'Gerçek Çekim • E210 Kasa Ön & Yan Görünüm',
+                fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_4190.jpg?width=960',
+                gallery: [
+                    {
+                        category: 'Dış Görünüm',
+                        shortLabel: 'Dış Ön',
+                        icon: 'fa-car',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_3379.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_4190.jpg?width=960',
+                        credit: 'Gerçek Çekim • E210 Sedan Ön Tasarım ve Keskin Far Grubu'
+                    },
+                    {
+                        category: 'Yan & Arka Profil',
+                        shortLabel: 'Yan / Arka',
+                        icon: 'fa-car-rear',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_4190.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_3379.jpg?width=960',
+                        credit: 'Gerçek Çekim • Aerodinamik Sedan Gövde ve 471L Bagaj Hattı'
+                    },
+                    {
+                        category: 'İç Mekan & Kokpit',
+                        shortLabel: 'İç Kokpit',
+                        icon: 'fa-steering-wheel',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_Sport_interior.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_(E210)_sedan_IMG_3379.jpg?width=960',
+                        credit: 'Gerçek Çekim • Sürücü Kokpiti, Multimedya Ekranı ve Ön Konsol'
+                    },
+                    {
+                        category: 'Motor (1.8 Hybrid 2ZR-FXE)',
+                        shortLabel: 'Hibrit Motor',
+                        icon: 'fa-gears',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Corolla_Altis_2ZR-FXE.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Toyota_Corolla_Cross_2ZR-FXE_engine_(2023).jpg?width=960',
+                        credit: 'Gerçek Çekim • 1.8 Litre Atkinson Çevrimli 2ZR-FXE Hibrit Güç Ünitesi'
+                    }
+                ],
+                summary: 'Kendi kendini şarj eden hibrit teknolojisiyle şehir içi dur-kalk trafikte 4 litre bandındaki tüketimi ve efsanevi mekanik sorunsuzluğuyla öne çıkıyor.',
+                specs: [
+                    { label: 'Motor Gücü', value: '140 HP Hibrit', icon: 'fa-gauge-high' },
+                    { label: 'Yakıt Tüketimi', value: '4.4 L / 100km', icon: 'fa-gas-pump' },
+                    { label: 'Bagaj Hacmi', value: '471 Litre', icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: '9.3 Saniye', icon: 'fa-stopwatch' },
+                    { label: 'Şanzıman', value: 'Otomatik (e-CVT)', icon: 'fa-gears' },
+                    { label: 'Çekiş Tipi', value: 'Önden Çekiş', icon: 'fa-road' }
+                ],
+                ratings: {
+                    konfor: 4.6,
+                    yakit: 4.9,
+                    performans: 4.3,
+                    fiyatPerformans: 4.5
+                },
+                pros: [
+                    'Şehir içi yoğun trafikte olağanüstü düşük yakıt tüketimi',
+                    'Bağımsız arka süspansiyon sayesinde üst düzey konfor',
+                    'Yüksek ikinci el değeri ve mekanik dayanıklılık'
+                ],
+                cons: [
+                    'Tam gaz hızlanmalarda e-CVT şanzımanın motor sesini içeri vermesi',
+                    'Yerden yüksekliğinin kasislerde dikkat gerektirmesi'
+                ],
+                reviews: [
+                    {
+                        author: 'Ahmet R.',
+                        usage: '2.5 Yıl / 54.000 km',
+                        rating: 5,
+                        title: 'Trafik arttıkça yakıtı düşen tek otomobil',
+                        comment: 'İstanbul köprü trafiğinde elektrik motoru o kadar sık devreye giriyor ki ortalamam 4.2 litreyi geçmiyor. Şarj kablosu derdi olmaması büyük rahatlık.',
+                        date: '3 gün önce',
+                        likes: 23
+                    },
+                    {
+                        author: 'Nihan G.',
+                        usage: '1 Yıl / 18.000 km',
+                        rating: 5,
+                        title: 'Yol tutuşu ve güvenlik donanımları çok başarılı',
+                        comment: 'Adaptif hız sabitleyici ve şerit takip sistemi uzun yolda çok güven veriyor. Önceki kasalara göre viraj kabiliyeti bambaşka bir seviyeye çıkmış.',
+                        date: '2 hafta önce',
+                        likes: 14
+                    },
+                    {
+                        author: 'Kaan V.',
+                        usage: '3 Yıl / 68.000 km',
+                        rating: 4,
+                        title: 'Konforu harika ama yokuşlarda gaz tepkisi farklı',
+                        comment: 'Sakin kullanımda pamuk gibi sessiz ilerliyor. Sadece dik rampalarda dip gaz yaptığınızda devir saati yükselince motor sesi kabine biraz yansıyor.',
+                        date: '1 ay önce',
+                        likes: 9
+                    },
+                    {
+                        author: 'Elif Ç.',
+                        usage: '1.5 Yıl / 27.000 km',
+                        rating: 5,
+                        title: '10 yıl garanti güvencesiyle kafam çok rahat',
+                        comment: 'Periyodik bakımlarını yetkili serviste yaptırdığınız sürece garanti uzuyor. Şimdiye kadar tek bir ampul bile patlatmadı, tam bir sorunsuzluk abidesi.',
+                        date: '2 ay önce',
+                        likes: 17
+                    }
+                ]
+            },
+            {
+                id: 'duster',
+                name: 'Dacia Duster',
+                subtitle: '1.3 TCe 150 HP Journey • Benzin / Otomatik EDC',
+                segment: 'C-SUV',
+                tag: 'En Ulaşılabilir SUV',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_II_Facelift_IMG_6233.jpg?width=960',
+                photoCredit: 'Gerçek Çekim • Makyajlı Kasa Ön & Yükseltilmiş SUV Gövde',
+                fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_Mk2_(facelift)_-_Front_View.jpg?width=960',
+                gallery: [
+                    {
+                        category: 'Dış Görünüm',
+                        shortLabel: 'Dış Ön',
+                        icon: 'fa-car',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_II_Facelift_IMG_6233.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_Mk2_(facelift)_-_Front_View.jpg?width=960',
+                        credit: 'Gerçek Çekim • Y-İmzalı LED Farlar ve Güçlü Ön Tampon Tasarımı'
+                    },
+                    {
+                        category: 'Yan & Arka Profil',
+                        shortLabel: 'Yan / Arka',
+                        icon: 'fa-car-rear',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_II_Facelift_IMG_6331.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_II_Facelift_IAA_2021_1X7A0132.jpg?width=960',
+                        credit: 'Gerçek Çekim • Aynı Renk Makyajlı Kasa Arka Profil ve 478L Bagaj Hattı'
+                    },
+                    {
+                        category: 'İç Mekan & Kokpit',
+                        shortLabel: 'İç Kokpit',
+                        icon: 'fa-steering-wheel',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/2023_Dacia_Duster_interior.png?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Renault_Duster_Intens_4x4_1.3_Turbo_(Colombia)_interior.png?width=960',
+                        credit: 'Gerçek Çekim • 8 İnç Multimedya Ekranı, Direksiyon ve Yüksek Sürüş Pozisyonu'
+                    },
+                    {
+                        category: 'Motor Bölmesi (Dacia Duster)',
+                        shortLabel: 'Motor',
+                        icon: 'fa-gears',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Motor_Dacia_Duster_16V.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dacia_Duster_Laureate_K9K_1.jpg?width=960',
+                        credit: 'Gerçek Çekim • Dacia Duster Kaput Altı Motor Bölmesi'
+                    }
+                ],
+                summary: '150 beygirlik güçlü 1.3 turbo motoru, yüksek yerden yapısı ve rakiplerine kıyasla ulaşılabilir fiyatıyla hem şehir hem doğa kaçamakları için ideal SUV.',
+                specs: [
+                    { label: 'Motor Gücü', value: '150 HP Turbo', icon: 'fa-gauge-high' },
+                    { label: 'Yakıt Tüketimi', value: '6.3 L / 100km', icon: 'fa-gas-pump' },
+                    { label: 'Bagaj Hacmi', value: '478 Litre', icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: '9.7 Saniye', icon: 'fa-stopwatch' },
+                    { label: 'Şanzıman', value: '6 İleri Otomatik (EDC)', icon: 'fa-gears' },
+                    { label: 'Yerden Yükseklik', value: '217 mm SUV', icon: 'fa-mountain' }
+                ],
+                ratings: {
+                    konfor: 4.1,
+                    yakit: 4.2,
+                    performans: 4.7,
+                    fiyatPerformans: 4.8
+                },
+                pros: [
+                    '1.3 TCe 150 HP motorun şaşırtıcı derecede seri hızlanması',
+                    'Bozuk yollar ve kaldırımlar için ideal 217 mm yerden yükseklik',
+                    'C-SUV segmentindeki en erişilebilir satın alma ve bakım maliyeti'
+                ],
+                cons: [
+                    'Kabin içi plastik trim malzemelerinin sert yapıda olması',
+                    '110 km/s üzeri otoyol hızlarında rüzgar direnci ve sesi'
+                ],
+                reviews: [
+                    {
+                        author: 'Volkan D.',
+                        usage: '2 Yıl / 39.000 km',
+                        rating: 5,
+                        title: '150 beygirlik motor bu kasayı uçuruyor',
+                        comment: 'Duster deyince hantal bir araç bekleyenler koltuğa oturunca şaşırıyor. 1.3 TCe motor ve EDC şanzıman uyumu çok seri, sollamalarda hiç tereddüt etmiyor.',
+                        date: '5 gün önce',
+                        likes: 25
+                    },
+                    {
+                        author: 'Sinan K.',
+                        usage: '3 Yıl / 61.000 km',
+                        rating: 4,
+                        title: 'Bozuk yollarda altı sürter mi derdi yok',
+                        comment: 'Hafta sonları kamp ve yayla yollarına sık gidiyorum. Süspansiyon darbeleri çok iyi emiyor. İç mekanda lüks malzeme beklentiniz yoksa parasının hakkını fazlasıyla veriyor.',
+                        date: '1 hafta önce',
+                        likes: 16
+                    },
+                    {
+                        author: 'Gizem T.',
+                        usage: '1 Yıl / 16.500 km',
+                        rating: 4,
+                        title: 'Yüksek sürüş pozisyonu şehre hakimiyet sağlıyor',
+                        comment: '360 derece kamera sistemi dar sokaklarda park etmeyi çok kolaylaştırıyor. Sadece otoyolda 120 km/s sonrasında yan aynalardan biraz rüzgar sesi geliyor.',
+                        date: '3 hafta önce',
+                        likes: 11
+                    },
+                    {
+                        author: 'Barış Y.',
+                        usage: '1.5 Yıl / 29.000 km',
+                        rating: 5,
+                        title: 'Bagajı ve arka yaşam alanı çok kullanışlı',
+                        comment: 'Bebek arabası ve valizleri aynı anda rahatça sığdırabiliyoruz. Uzun yolda sabit 100-110 km/s hızla giderken tüketimi 5.6 litreye kadar düşüyor.',
+                        date: '1 ay önce',
+                        likes: 13
+                    },
+                    {
+                        author: 'Onur Ç.',
+                        usage: '2 Yıl / 44.000 km',
+                        rating: 4,
+                        title: 'Fiyat/performans açısından rakipsiz SUV',
+                        comment: 'Aynı bütçeye ancak küçük hatchback araçlar alınabiliyorken hem otomatik hem 150 beygir hem de gerçek SUV yüksekliği sunması büyük avantaj.',
+                        date: '1 ay önce',
+                        likes: 19
+                    },
+                    {
+                        author: 'Tayfun E.',
+                        usage: '8 Ay / 11.000 km',
+                        rating: 5,
+                        title: 'Kış şartlarında ve yağmurlu havalarda güven veriyor',
+                        comment: 'Yüksek gövdesi ve geniş yanaklı lastikleri sayesinde su birikintilerinde ve stabilize yollarda sürücüyü hiç yormuyor.',
+                        date: '2 ay önce',
+                        likes: 8
+                    }
+                ]
+            },
+            {
+                id: 'audi',
+                name: 'Audi A3 Sportback',
+                subtitle: '35 TFSI 150 HP S Line • Benzin / S tronic',
+                segment: 'C-Hatchback Premium',
+                tag: 'Premium Konfor & Prestij',
+                image: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Audi_A3_S_Line_35TFSI_-_1498cc_1.5_(150PS)_Petrol_-_Grey_-_04-2024,_Front.jpg?width=960',
+                photoCredit: 'Gerçek Çekim • S Line Ön Izgara ve Matrix LED Far Tasarımı',
+                fallbackImage: 'https://commons.wikimedia.org/wiki/Special:FilePath/2024_Audi_A3_8Y_DSC_7469.jpg?width=960',
+                gallery: [
+                    {
+                        category: 'Dış Görünüm',
+                        shortLabel: 'Dış Ön',
+                        icon: 'fa-car',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Audi_A3_S_Line_35TFSI_-_1498cc_1.5_(150PS)_Petrol_-_Grey_-_04-2024,_Front.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/2024_Audi_A3_8Y_DSC_7469.jpg?width=960',
+                        credit: 'Gerçek Çekim • Gri S Line Gövde Ön & Yan Profil Görünümü'
+                    },
+                    {
+                        category: 'Yan & Arka Profil',
+                        shortLabel: 'Yan / Arka',
+                        icon: 'fa-car-rear',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Audi_A3_S_Line_35TFSI_-_1498cc_1.5_(150PS)_Petrol_-_Grey_-_04-2024,_Rear.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Audi_A3_S_Line_35TFSI_-_1498cc_1.5_(150PS)_Petrol_-_Grey_-_04-2024,_Front.jpg?width=960',
+                        credit: 'Gerçek Çekim • Aynı Gri S Line Gövde Arka Tasarım ve 380L Bagaj Hattı'
+                    },
+                    {
+                        category: 'İç Mekan & Sanal Kokpit',
+                        shortLabel: 'İç Kokpit',
+                        icon: 'fa-steering-wheel',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Audi_A3_interior.jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Audi_A3_Sportback_8V_facelift_interior.jpg?width=960',
+                        credit: 'Gerçek Çekim • Audi Virtual Cockpit Dijital Gösterge ve MMI Dokunmatik Ekran'
+                    },
+                    {
+                        category: 'Motor Bölmesi (Audi TFSI)',
+                        shortLabel: 'Motor',
+                        icon: 'fa-gears',
+                        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/The_engineroom_of_Audi_A5_Sportback_45_TFSI_quattro_sport_(DBA-F5CYRL).jpg?width=960',
+                        fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/2022_Audi_A3_S_Line_35TFSI_-_1498cc_1.5_(150PS)_Petrol_-_Grey_-_04-2024,_Front.jpg?width=960',
+                        credit: 'Gerçek Çekim • Kaput Altı Audi TFSI Turbo Benzinli Motor Bölmesi'
+                    }
+                ],
+                summary: 'Yüksek kabin işçiliği, silindir kapatma teknolojili verimli 1.5 TFSI motoru ve keskin yol tutuşuyla kompakt sınıfta premium standartları belirliyor.',
+                specs: [
+                    { label: 'Motor Gücü', value: '150 HP TFSI', icon: 'fa-gauge-high' },
+                    { label: 'Yakıt Tüketimi', value: '5.8 L / 100km', icon: 'fa-gas-pump' },
+                    { label: 'Bagaj Hacmi', value: '380 Litre', icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: '8.4 Saniye', icon: 'fa-stopwatch' },
+                    { label: 'Şanzıman', value: '7 İleri S tronic', icon: 'fa-gears' },
+                    { label: 'Çekiş Tipi', value: 'Önden Çekiş', icon: 'fa-road' }
+                ],
+                ratings: {
+                    konfor: 4.8,
+                    yakit: 4.4,
+                    performans: 4.8,
+                    fiyatPerformans: 4.1
+                },
+                pros: [
+                    '1.5 TFSI 150 HP motorun akıcı performansı ve düşük uzun yol tüketimi',
+                    'Sınıfının zirvesinde malzeme kalitesi, ses yalıtımı ve sanal kokpit',
+                    'Çok kollu arka süspansiyon sayesinde yüksek viraj kararlılığı'
+                ],
+                cons: [
+                    'Yetkili servis bakım ve kasko maliyetlerinin yüksek olması',
+                    'Opsiyonel donanım paketleri eklendiğinde fiyatın hızla yükselmesi'
+                ],
+                reviews: [
+                    {
+                        author: 'Kerem S.',
+                        usage: '2 Yıl / 36.000 km',
+                        rating: 5,
+                        title: 'Malzeme kalitesi ve yol tutuşu premium hissini sonuna kadar veriyor',
+                        comment: 'Direksiyon başına geçtiğiniz anda kokpit ergonomisi ve tuş hissiyatı farkını belli ediyor. 150 beygirlik motor uzun yolda 2 silindir moduna geçince 5.1 litreleri görebiliyor.',
+                        date: '3 gün önce',
+                        likes: 29
+                    },
+                    {
+                        author: 'melis A.',
+                        usage: '1.5 Yıl / 21.000 km',
+                        rating: 5,
+                        title: 'Şehir içi çevikliği ve ses yalıtımı harika',
+                        comment: 'S tronic şanzıman geçişleri çok hızlı ve pürüzsüz. Özellikle gece sürüşlerinde Matrix LED farların aydınlatma performansı güven veriyor.',
+                        date: '1 hafta önce',
+                        likes: 17
+                    },
+                    {
+                        author: 'Alp T.',
+                        usage: '3 Yıl / 52.000 km',
+                        rating: 4,
+                        title: 'Sürüş keyfi zirvede ama bakım maliyetleri yüksek',
+                        comment: 'Otoyol hızlarında bile kabin içi sessizliği çok başarılı. Tek eleştirim yetkili servis periyodik bakım ücretlerinin standart markaların oldukça üzerinde olması.',
+                        date: '3 hafta önce',
+                        likes: 14
+                    },
+                    {
+                        author: 'Ece B.',
+                        usage: '1 Yıl / 13.500 km',
+                        rating: 5,
+                        title: 'Kompakt boyutlarda lüks ve sportiflik bir arada',
+                        comment: 'S Line koltukların yan destekleri uzun yolculuklarda hiç yormuyor. Hem park etmesi kolay hem de otoyolda üst segment sedan kadar oturaklı.',
+                        date: '1 ay önce',
+                        likes: 11
+                    },
+                    {
+                        author: 'Cemil H.',
+                        usage: '2.5 Yıl / 43.000 km',
+                        rating: 4,
+                        title: 'Arka koltuk 2 yetişkin için ideal, 3. kişi için şaft tüneli yüksek',
+                        comment: 'Dört kişilik çekirdek aile için bagaj ve iç hacim gayet yeterli ancak ortadaki yüksek şaft tüneli nedeniyle arka orta koltuk uzun yolda biraz dar kalıyor.',
+                        date: '2 ay önce',
+                        likes: 9
+                    }
+                ]
+            }
+        ];
+        // Aktif seçili araç ID'si ve aktif galeri fotoğraf indeksi
+        let selectedCarId = 'egea';
+        let selectedPhotoIndex = 0;
+        let compareCarIds = ['egea', 'clio', 'togg'];
+        let compareCategoryFilter = 'all';
+
+        const COMPARE_SLOT_THEMES = [
+            { hex: '#2563eb', badgeBg: 'bg-blue-50 text-blue-700 border-blue-200', barClass: 'bg-blue-600', dotClass: 'bg-blue-600', label: '1. Model' },
+            { hex: '#10b981', badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200', barClass: 'bg-emerald-500', dotClass: 'bg-emerald-500', label: '2. Model' },
+            { hex: '#f59e0b', badgeBg: 'bg-amber-50 text-amber-700 border-amber-200', barClass: 'bg-amber-500', dotClass: 'bg-amber-500', label: '3. Model' }
+        ];
+
+        // Başlangıç yorum sayısını kaydet
+        carsData.forEach(car => {
+            car.initialReviewCount = car.reviews ? car.reviews.length : 0;
+        });
+
+        // Yardımcı Fonksiyon: Gerçek kullanıcı yorumlarının puan ortalamasını hesaplar
+        function calculateOverallRating(car) {
+            if (!car.reviews || car.reviews.length === 0) {
+                const baseAvg = (car.ratings.konfor + car.ratings.yakit + car.ratings.performans + car.ratings.fiyatPerformans) / 4;
+                return baseAvg.toFixed(1);
+            }
+            const userSum = car.reviews.reduce((acc, r) => acc + r.rating, 0);
+            return (userSum / car.reviews.length).toFixed(1);
+        }
+
+        // Yardımcı Fonksiyon: Yeni eklenen yorumlara göre kategori puanlarını dinamik günceller
+        function getDynamicCategoryRatings(car) {
+            const initCount = car.initialReviewCount || 0;
+            const totalCount = car.reviews ? car.reviews.length : 0;
+            const addedCount = Math.max(0, totalCount - initCount);
+
+            if (addedCount === 0) {
+                return { ...car.ratings };
+            }
+
+            const addedSum = car.reviews.slice(0, addedCount).reduce((acc, r) => acc + r.rating, 0);
+            const result = {};
+
+            for (const key of Object.keys(car.ratings)) {
+                const baseVal = car.ratings[key];
+                const updatedVal = ((baseVal * initCount) + addedSum) / totalCount;
+                result[key] = Math.max(1.0, Math.min(5.0, updatedVal));
+            }
+            return result;
+        }
+
+        // Yardımcı Fonksiyon: Puana göre rozet renk sınıflarını döndürür
+        function getScoreBadgeClasses(scoreNum) {
+            if (scoreNum < 3.0) {
+                return { box: 'bg-rose-50 border-rose-200', star: 'text-rose-500', text: 'text-rose-700' };
+            }
+            if (scoreNum < 4.0) {
+                return { box: 'bg-orange-50 border-orange-200', star: 'text-orange-500', text: 'text-orange-700' };
+            }
+            return { box: 'bg-amber-50 border-amber-200', star: 'text-amber-500', text: 'text-slate-900' };
+        }
+
+        // Yardımcı Fonksiyon: Yıldız ikonları HTML'i üretir
+        function renderStarsHTML(rating) {
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= Math.round(rating)) {
+                    html += '<i class="fa-solid fa-star text-amber-400"></i>';
+                } else {
+                    html += '<i class="fa-regular fa-star text-slate-300"></i>';
+                }
+            }
+            return html;
+        }
+
+        // 2. ARAÇ SEÇİM KARTLARINI ÇİZME
+        function renderCarCards() {
+            const container = document.getElementById('arac-secimi');
+            if (!container) return;
+            container.innerHTML = carsData.map(car => {
+                const isSelected = car.id === selectedCarId;
+                const score = calculateOverallRating(car);
+                const scoreNum = parseFloat(score);
+                const badgeStyle = getScoreBadgeClasses(scoreNum);
+                return `
+                    <div onclick="selectCar('${car.id}')" 
+                         class="cursor-pointer group rounded-3xl p-5 transition-all duration-300 border-2 flex flex-col justify-between
+                         ${isSelected 
+                            ? 'bg-white border-brand-600 shadow-xl shadow-brand-600/10 -translate-y-1' 
+                            : 'bg-white/95 border-slate-200/80 hover:border-brand-300 hover:shadow-lg'}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${isSelected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                                    ${car.tag}
+                                </span>
+                                <div class="flex items-center gap-1 text-sm font-extrabold px-2.5 py-0.5 rounded-full border ${badgeStyle.box} ${badgeStyle.text}">
+                                    <i class="fa-solid fa-star ${badgeStyle.star}"></i> ${score}
+                                </div>
+                            </div>
+                            <div class="h-36 rounded-2xl overflow-hidden bg-slate-100 mb-4 relative">
+                                <img src="${car.image}" onerror="this.src='${car.fallbackImage}'" alt="${car.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                                <span class="absolute bottom-2 right-2 bg-slate-900/75 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
+                                    ${car.segment}
+                                </span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-brand-600 transition-colors">${car.name}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${car.subtitle}</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+                            <span class="text-slate-500"><i class="fa-regular fa-comments text-brand-500 mr-1"></i> ${car.reviews.length} Yorum</span>
+                            <span class="${isSelected ? 'text-brand-600' : 'text-slate-400 group-hover:text-brand-600'}">
+                                ${isSelected ? 'Seçili Araç ✓' : 'İncele →'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 3. SEÇİLİ ARACIN DETAYLARINI GÜNCELLEME
+        function renderSelectedCarDetails() {
+            const car = carsData.find(c => c.id === selectedCarId);
+            if (!car) return;
+
+            const overallScore = calculateOverallRating(car);
+            const scoreNum = parseFloat(overallScore);
+            const badgeStyle = getScoreBadgeClasses(scoreNum);
+            const gallery = car.gallery || [{
+                category: 'Dış Görünüm',
+                shortLabel: 'Dış',
+                icon: 'fa-car',
+                url: car.image,
+                fallback: car.fallbackImage,
+                credit: car.photoCredit
+            }];
+
+            if (selectedPhotoIndex >= gallery.length) selectedPhotoIndex = 0;
+            const activePhoto = gallery[selectedPhotoIndex];
+
+            // Sol panel bilgileri
+            document.getElementById('car-segment').textContent = car.segment;
+            const badgeEl = document.getElementById('car-overall-badge');
+            const starEl = document.getElementById('car-overall-star');
+            const scoreEl = document.getElementById('car-overall-score');
+            badgeEl.className = `flex items-center gap-1.5 border px-3 py-1 rounded-full transition-all duration-300 ${badgeStyle.box}`;
+            starEl.className = `fa-solid fa-star text-sm ${badgeStyle.star}`;
+            scoreEl.className = `font-extrabold text-sm ${badgeStyle.text}`;
+            scoreEl.textContent = overallScore;
+            document.getElementById('car-title').textContent = car.name;
+            document.getElementById('car-subtitle').textContent = car.subtitle;
+            document.getElementById('car-summary').textContent = car.summary;
+
+            // Ana galeri fotoğrafı ve etiketleri
+            const mainImg = document.getElementById('car-image');
+            mainImg.src = activePhoto.url;
+            mainImg.onerror = () => { mainImg.src = activePhoto.fallback; };
+            document.getElementById('car-photo-icon').className = `fa-solid ${activePhoto.icon || 'fa-car'}`;
+            document.getElementById('car-photo-category').textContent = activePhoto.category;
+            document.getElementById('car-photo-counter').textContent = `${selectedPhotoIndex + 1} / ${gallery.length}`;
+            document.getElementById('car-photo-credit').textContent = activePhoto.credit;
+
+            // Küçük önizleme (Thumbnail) butonlarını oluştur
+            const thumbnailsEl = document.getElementById('car-thumbnails');
+            thumbnailsEl.className = `grid ${gallery.length >= 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-2 mt-2.5 overflow-visible`;
+            thumbnailsEl.innerHTML = gallery.map((photo, idx) => {
+                const isActive = idx === selectedPhotoIndex;
+                return `
+                    <button type="button" onclick="selectPhoto(${idx})" onmouseenter="selectPhoto(${idx})"
+                        class="group/thumb rounded-xl overflow-hidden border-2 transition-all text-left bg-white focus:outline-none
+                        ${isActive ? 'border-brand-600 ring-2 ring-brand-500/20 shadow-sm' : 'border-slate-200/90 opacity-75 hover:opacity-100 hover:border-brand-300'}">
+                        <div class="aspect-video w-full bg-slate-200 overflow-hidden">
+                            <img src="${photo.url}" onerror="this.src='${photo.fallback}'" alt="${photo.shortLabel}" class="w-full h-full object-cover group-hover/thumb:scale-105 transition-transform duration-300">
+                        </div>
+                        <div class="px-1.5 py-1 text-[10px] font-bold truncate flex items-center justify-center gap-1 ${isActive ? 'bg-brand-600 text-white' : 'bg-white text-slate-700'}">
+                            <span>${photo.shortLabel}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            // Lightbox açıksa içeriğini güncelle
+            const lightbox = document.getElementById('photo-lightbox');
+            if (lightbox && !lightbox.classList.contains('hidden')) {
+                updateLightboxContent(car, activePhoto, gallery.length);
+            }
+
+            // Teknik veriler ızgarası
+            document.getElementById('specs-grid').innerHTML = car.specs.map(s => `
+                <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center shrink-0">
+                        <i class="fa-solid ${s.icon} text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-medium text-slate-400 truncate">${s.label}</p>
+                        <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${s.value}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            // Puan Kırılım Barları
+            const dynamicRatings = getDynamicCategoryRatings(car);
+            const ratingLabels = [
+                { key: 'konfor', label: 'Sürüş Konforu & Yalıtım' },
+                { key: 'yakit', label: 'Yakıt / Enerji Ekonomisi' },
+                { key: 'performans', label: 'Motor Performansı & Yol Tutuş' },
+                { key: 'fiyatPerformans', label: 'Fiyat / Performans Dengesi' }
+            ];
+
+            document.getElementById('ratings-breakdown').innerHTML = ratingLabels.map(item => {
+                const val = dynamicRatings[item.key];
+                const percent = (val / 5) * 100;
+                const barColor = val < 3.0
+                    ? 'from-rose-500 to-rose-600'
+                    : val < 4.0
+                        ? 'from-orange-400 to-amber-500'
+                        : 'from-brand-500 to-brand-600';
+                const textColor = val < 3.0
+                    ? 'text-rose-600'
+                    : val < 4.0
+                        ? 'text-orange-600'
+                        : 'text-brand-600';
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-slate-700">${item.label}</span>
+                            <span class="${textColor}">${val.toFixed(1)} / 5.0</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r ${barColor} rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Artılar & Eksiler
+            document.getElementById('car-pros').innerHTML = car.pros.map(p => `
+                <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-check text-emerald-600 mt-1 text-xs shrink-0"></i>
+                    <span>${p}</span>
+                </li>
+            `).join('');
+
+            document.getElementById('car-cons').innerHTML = car.cons.map(c => `
+                <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-xmark text-rose-600 mt-1 text-xs shrink-0"></i>
+                    <span>${c}</span>
+                </li>
+            `).join('');
+
+            // Yorumlar bölümü başlıkları ve listesi
+            document.getElementById('review-car-name').textContent = car.name;
+            document.getElementById('form-car-name').textContent = car.name;
+            document.getElementById('review-count-badge').textContent = `${car.reviews.length} Yorum`;
+
+            document.getElementById('reviews-container').innerHTML = car.reviews.map((rev, idx) => `
+                <article class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs hover:border-slate-300 transition">
+                    <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                                ${rev.author.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-extrabold text-slate-900">${rev.author}</h4>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${rev.usage}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${rev.date}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 text-xs bg-slate-50 px-2.5 py-1 rounded-xl border border-slate-100">
+                            ${renderStarsHTML(rev.rating)}
+                            <span class="ml-1 font-extrabold text-slate-700">${rev.rating}.0</span>
+                        </div>
+                    </div>
+                    <h5 class="text-sm sm:text-base font-bold text-slate-900 mb-1.5">${rev.title}</h5>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">${rev.comment}</p>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                        <span class="text-slate-400 font-medium"><i class="fa-solid fa-shield-halved text-brand-500 mr-1"></i> ${rev.isMember ? 'RidePulse Üyesi' : 'Doğrulanmış Deneyim'}</span>
+                        <button type="button" onclick="likeReview(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 hover:bg-brand-50 text-slate-600 hover:text-brand-600 font-semibold transition">
+                            <i class="fa-regular fa-thumbs-up"></i> Faydalı (${rev.likes})
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // 4. ARAÇ SEÇİMİ VE GALERİ / LIGHTBOX KONTROLLERİ
+        function selectCar(carId, shouldScroll = true) {
+            selectedCarId = carId;
+            selectedPhotoIndex = 0;
+            renderCarCards();
+            renderSelectedCarDetails();
+
+            if (shouldScroll) {
+                const detailSection = document.getElementById('teknik-ozellikler');
+                if (detailSection) {
+                    detailSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    detailSection.classList.add('ring-2', 'ring-brand-500/40');
+                    setTimeout(() => detailSection.classList.remove('ring-2', 'ring-brand-500/40'), 700);
+                }
+            }
+        }
+
+        function selectPhoto(index) {
+            if (selectedPhotoIndex === index) return;
+            selectedPhotoIndex = index;
+            renderSelectedCarDetails();
+        }
+
+        function changePhoto(step) {
+            const car = carsData.find(c => c.id === selectedCarId);
+            if (!car || !car.gallery || car.gallery.length === 0) return;
+            const total = car.gallery.length;
+            selectedPhotoIndex = (selectedPhotoIndex + step + total) % total;
+            renderSelectedCarDetails();
+        }
+
+        function updateLightboxContent(car, activePhoto, totalCount) {
+            const lbImg = document.getElementById('lightbox-image');
+            lbImg.src = activePhoto.url;
+            lbImg.onerror = () => { lbImg.src = activePhoto.fallback; };
+            document.getElementById('lightbox-category').textContent = activePhoto.category;
+            document.getElementById('lightbox-title').textContent = car.name;
+            document.getElementById('lightbox-counter').textContent = `${selectedPhotoIndex + 1} / ${totalCount}`;
+            document.getElementById('lightbox-caption').textContent = activePhoto.credit;
+        }
+
+        function openLightbox() {
+            const car = carsData.find(c => c.id === selectedCarId);
+            if (!car) return;
+            const gallery = car.gallery || [{
+                category: 'Dış Görünüm',
+                url: car.image,
+                fallback: car.fallbackImage,
+                credit: car.photoCredit
+            }];
+            const activePhoto = gallery[selectedPhotoIndex] || gallery[0];
+            updateLightboxContent(car, activePhoto, gallery.length);
+
+            const lightbox = document.getElementById('photo-lightbox');
+            lightbox.classList.remove('hidden');
+            lightbox.classList.add('flex');
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('photo-lightbox');
+            lightbox.classList.add('hidden');
+            lightbox.classList.remove('flex');
+        }
+
+        function closeLightboxOnBackdrop(event) {
+            if (event.target.id === 'photo-lightbox') {
+                closeLightbox();
+            }
+        }
+
+        // Lightbox veya Araç Ekleme/Üyelik penceresi açıkken klavye ok tuşları ve ESC desteği
+        document.addEventListener('keydown', (e) => {
+            const authModal = document.getElementById('auth-modal');
+            if (authModal && !authModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeAuthModal();
+                return;
+            }
+            const addCarModal = document.getElementById('add-car-modal');
+            if (addCarModal && !addCarModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeAddCarModal();
+                return;
+            }
+            const lightbox = document.getElementById('photo-lightbox');
+            if (lightbox.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowRight') changePhoto(1);
+            if (e.key === 'ArrowLeft') changePhoto(-1);
+        });
+
+        // Üyelik (Kayıt & Giriş) Yönetimi
+        let currentUser = null;
+
+        function loadAuthState() {
+            try {
+                const saved = localStorage.getItem('ridepulse_active_user');
+                if (saved) {
+                    currentUser = JSON.parse(saved);
+                }
+            } catch (err) {
+                currentUser = null;
+            }
+            renderAuthHeader();
+            syncUserForms();
+        }
+
+        function formatDisplayName(fullName) {
+            const parts = fullName.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0];
+            return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
+        }
+
+        function renderAuthHeader() {
+            const slot = document.getElementById('auth-header-slot');
+            if (!slot) return;
+
+            if (!currentUser) {
+                slot.innerHTML = `
+                    <button type="button" onclick="openAuthModal('register')" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-sm shadow-brand-600/20">
+                        <i class="fa-regular fa-user"></i>
+                        <span>Üye Ol</span>
+                    </button>
+                `;
+                return;
+            }
+
+            const initial = currentUser.fullName.charAt(0).toUpperCase();
+            const shortName = formatDisplayName(currentUser.fullName);
+            slot.innerHTML = `
+                <div class="inline-flex items-center gap-2 bg-slate-100 border border-slate-200 pl-1.5 pr-2.5 py-1 rounded-xl">
+                    <div class="w-7 h-7 rounded-lg bg-brand-600 text-white text-xs font-extrabold flex items-center justify-center">
+                        ${initial}
+                    </div>
+                    <div class="hidden sm:block text-left leading-tight">
+                        <p class="text-xs font-bold text-slate-900">${shortName}</p>
+                        <p class="text-[10px] text-slate-500">${currentUser.city || 'Üye'}</p>
+                    </div>
+                    <button type="button" onclick="logoutUser()" title="Çıkış Yap" class="ml-1 text-slate-400 hover:text-rose-600 text-xs transition p-1">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function syncUserForms() {
+            const revNameInput = document.getElementById('reviewer-name');
+            const carOwnerInput = document.getElementById('new-car-owner');
+            if (currentUser) {
+                const display = formatDisplayName(currentUser.fullName);
+                if (revNameInput && !revNameInput.value) revNameInput.value = display;
+                if (carOwnerInput && !carOwnerInput.value) carOwnerInput.value = display;
+            }
+        }
+
+        function openAuthModal(tab = 'register') {
+            switchAuthTab(tab);
+            const modal = document.getElementById('auth-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function closeAuthOnBackdrop(event) {
+            if (event.target.id === 'auth-modal') {
+                closeAuthModal();
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const regForm = document.getElementById('register-form');
+            const logForm = document.getElementById('login-form');
+            const regTab = document.getElementById('tab-register');
+            const logTab = document.getElementById('tab-login');
+
+            if (tab === 'register') {
+                regForm.classList.remove('hidden');
+                logForm.classList.add('hidden');
+                regTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-2xs transition';
+                logTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition';
+            } else {
+                logForm.classList.remove('hidden');
+                regForm.classList.add('hidden');
+                logTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-2xs transition';
+                regTab.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-800 transition';
+            }
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            try {
+                localStorage.removeItem('ridepulse_active_user');
+            } catch (err) {}
+            renderAuthHeader();
+            showToast('Çıkış Yapıldı', 'Oturumunuz güvenli şekilde kapatıldı.', 'success');
+        }
+
+        // Üye Ol Formu Gönderimi
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const fullName = document.getElementById('reg-fullname').value.trim();
+            const city = document.getElementById('reg-city').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const car = document.getElementById('reg-car').value.trim();
+            const password = document.getElementById('reg-password').value;
+
+            const newUser = { fullName, city, email, car, password };
+
+            try {
+                const users = JSON.parse(localStorage.getItem('ridepulse_users') || '[]');
+                const filtered = users.filter(u => u.email !== email);
+                filtered.push(newUser);
+                localStorage.setItem('ridepulse_users', JSON.stringify(filtered));
+                localStorage.setItem('ridepulse_active_user', JSON.stringify(newUser));
+            } catch (err) {}
+
+            currentUser = newUser;
+            this.reset();
+            closeAuthModal();
+            renderAuthHeader();
+            syncUserForms();
+            showToast(`Hoş Geldin, ${fullName}!`, 'RidePulse üyeliğiniz oluşturuldu ve giriş yapıldı.', 'up');
+        });
+
+        // Giriş Yap Formu Gönderimi
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            let matchedUser = null;
+            try {
+                const users = JSON.parse(localStorage.getItem('ridepulse_users') || '[]');
+                matchedUser = users.find(u => u.email === email && u.password === password);
+            } catch (err) {}
+
+            if (!matchedUser) {
+                // Demo kolaylığı: Kayıtlı hesap yoksa e-posta ön ekinden hızlı oturum aç
+                const prefix = email.split('@')[0] || 'Sürücü';
+                const formatted = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+                matchedUser = { fullName: formatted, city: 'Türkiye', email, car: '' };
+            }
+
+            try {
+                localStorage.setItem('ridepulse_active_user', JSON.stringify(matchedUser));
+            } catch (err) {}
+
+            currentUser = matchedUser;
+            this.reset();
+            closeAuthModal();
+            renderAuthHeader();
+            syncUserForms();
+            showToast(`Tekrar Hoş Geldin, ${matchedUser.fullName}!`, 'Hesabınıza giriş yapıldı.', 'up');
+        });
+
+        // Ziyaretçi Araç Ekleme Modal Kontrolleri
+        let uploadedCarImageDataUrl = '';
+
+        function openAddCarModal() {
+            const modal = document.getElementById('add-car-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('new-car-name').focus();
+        }
+
+        function closeAddCarModal() {
+            const modal = document.getElementById('add-car-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function closeAddCarOnBackdrop(event) {
+            if (event.target.id === 'add-car-modal') {
+                closeAddCarModal();
+            }
+        }
+
+        // Cihazdan seçilen fotoğrafı önizleme/veri URL'si olarak oku
+        document.getElementById('new-car-file').addEventListener('change', function(e) {
+            const file = e.target.files && e.target.files[0];
+            const labelEl = document.getElementById('new-car-file-label');
+            if (!file) {
+                uploadedCarImageDataUrl = '';
+                labelEl.textContent = 'Cihazdan Fotoğraf Seç';
+                return;
+            }
+            labelEl.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                uploadedCarImageDataUrl = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Ziyaretçi Yeni Araç Ekleme Formu Gönderimi
+        document.getElementById('add-car-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('new-car-name').value.trim();
+            const subtitle = document.getElementById('new-car-subtitle').value.trim();
+            const segment = document.getElementById('new-car-segment').value;
+            const modelYear = document.getElementById('new-car-year').value.trim();
+            const displaySubtitle = modelYear ? `${modelYear} • ${subtitle}` : subtitle;
+
+            const hp = document.getElementById('new-car-hp').value.trim();
+            const fuel = document.getElementById('new-car-fuel').value.trim();
+            const trunk = document.getElementById('new-car-trunk').value.trim();
+            const accel = document.getElementById('new-car-accel').value.trim() || 'Belirtilmedi';
+            const gear = document.getElementById('new-car-gear').value.trim() || 'Otomatik / Manuel';
+            const drive = document.getElementById('new-car-drive').value.trim() || 'Önden Çekiş';
+
+            const urlInput = document.getElementById('new-car-url').value.trim();
+            const defaultFallback = 'https://placehold.co/960x540/1e293b/ffffff?text=' + encodeURIComponent(name);
+            const chosenImage = uploadedCarImageDataUrl || urlInput || defaultFallback;
+
+            const owner = document.getElementById('new-car-owner').value.trim();
+            const usage = document.getElementById('new-car-usage').value.trim();
+            const ratingVal = parseInt(document.getElementById('new-car-rating').value, 10) || 4;
+            const proText = document.getElementById('new-car-pro').value.trim() || 'Kullanıcı tarafından önerilen dengeli sürüş deneyimi';
+            const conText = document.getElementById('new-car-con').value.trim() || 'Detaylı uzun dönem verisi bekleniyor';
+            const commentText = document.getElementById('new-car-comment').value.trim();
+
+            const newCarId = 'custom-' + Date.now();
+            const newCarObj = {
+                id: newCarId,
+                name: name,
+                subtitle: displaySubtitle,
+                segment: segment,
+                tag: 'Topluluk Aracı',
+                image: chosenImage,
+                photoCredit: 'Ziyaretçi Paylaşımı • ' + owner,
+                fallbackImage: defaultFallback,
+                gallery: [
+                    {
+                        category: 'Kullanıcı Fotoğrafı',
+                        shortLabel: 'Dış Görünüm',
+                        icon: 'fa-car-side',
+                        url: chosenImage,
+                        fallback: defaultFallback,
+                        credit: 'Ziyaretçi Çekimi • ' + owner
+                    }
+                ],
+                summary: commentText,
+                specs: [
+                    { label: 'Motor Gücü', value: hp, icon: 'fa-gauge-high' },
+                    { label: 'Yakıt / Menzil', value: fuel, icon: 'fa-gas-pump' },
+                    { label: 'Bagaj Hacmi', value: trunk, icon: 'fa-suitcase-rolling' },
+                    { label: '0-100 km/s', value: accel, icon: 'fa-stopwatch' },
+                    { label: 'Şanzıman', value: gear, icon: 'fa-gears' },
+                    { label: 'Çekiş Tipi', value: drive, icon: 'fa-road' }
+                ],
+                ratings: {
+                    konfor: ratingVal,
+                    yakit: ratingVal,
+                    performans: ratingVal,
+                    fiyatPerformans: ratingVal
+                },
+                initialReviewCount: 1,
+                pros: [proText],
+                cons: [conText],
+                reviews: [
+                    {
+                        author: owner,
+                        usage: usage,
+                        rating: ratingVal,
+                        title: name + ' İlk Kullanıcı Değerlendirmesi',
+                        comment: commentText,
+                        date: 'Az önce',
+                        likes: 1
+                    }
+                ]
+            };
+
+            carsData.push(newCarObj);
+            selectedCarId = newCarId;
+            selectedPhotoIndex = 0;
+
+            // Formu ve yüklenen dosya durumunu sıfırla
+            this.reset();
+            uploadedCarImageDataUrl = '';
+            document.getElementById('new-car-file-label').textContent = 'Cihazdan Fotoğraf Seç';
+
+            closeAddCarModal();
+            renderCarCards();
+            renderSelectedCarDetails();
+            if (compareCarIds.length >= 3) {
+                compareCarIds[2] = newCarId;
+            }
+            renderComparisonSection();
+
+            document.getElementById('arac-secimi').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast('Yeni Araç Eklendi!', `${name} topluluk listesine ve karşılaştırma şablonuna eklendi.`, 'up');
+        });
+
+        // Yorum Beğenme Fonksiyonu
+        function likeReview(index) {
+            const car = carsData.find(c => c.id === selectedCarId);
+            if (car && car.reviews[index]) {
+                car.reviews[index].likes += 1;
+                renderSelectedCarDetails();
+            }
+        }
+
+        // Forma Kaydırma Fonksiyonu
+        function scrollToReviewForm() {
+            const formBox = document.getElementById('review-form-box');
+            formBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('reviewer-name').focus();
+        }
+
+        // Bildirim Gösterme (Toast)
+        function showToast(title, msg, type = 'success') {
+            const toast = document.getElementById('toast-box');
+            const iconWrap = document.getElementById('toast-icon-wrap');
+            const icon = document.getElementById('toast-icon');
+
+            if (type === 'down') {
+                iconWrap.className = 'w-7 h-7 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0';
+                icon.className = 'fa-solid fa-arrow-trend-down';
+            } else if (type === 'up') {
+                iconWrap.className = 'w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0';
+                icon.className = 'fa-solid fa-arrow-trend-up';
+            } else {
+                iconWrap.className = 'w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0';
+                icon.className = 'fa-solid fa-check';
+            }
+
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 4000);
+        }
+
+        // Yıldız Seçici Etkileşimi
+        const starButtons = document.querySelectorAll('.star-btn');
+        const ratingInput = document.getElementById('reviewer-rating');
+        const starText = document.getElementById('selected-star-text');
+
+        starButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const val = parseInt(btn.getAttribute('data-val'));
+                ratingInput.value = val;
+                starText.textContent = `${val}/5`;
+                
+                starButtons.forEach(b => {
+                    const bVal = parseInt(b.getAttribute('data-val'));
+                    if (bVal <= val) {
+                        b.classList.remove('text-slate-300');
+                        b.classList.add('text-amber-400');
+                    } else {
+                        b.classList.remove('text-amber-400');
+                        b.classList.add('text-slate-300');
+                    }
+                });
+            });
+        });
+
+        // Yeni Yorum Formu Gönderimi
+        document.getElementById('add-review-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const car = carsData.find(c => c.id === selectedCarId);
+            if (!car) return;
+
+            const oldScore = calculateOverallRating(car);
+
+            const newReview = {
+                author: document.getElementById('reviewer-name').value.trim(),
+                usage: document.getElementById('reviewer-usage').value.trim(),
+                rating: parseInt(ratingInput.value),
+                title: document.getElementById('reviewer-title').value.trim(),
+                comment: document.getElementById('reviewer-comment').value.trim(),
+                date: 'Az önce',
+                likes: 1,
+                isMember: Boolean(currentUser)
+            };
+
+            car.reviews.unshift(newReview);
+            const newScore = calculateOverallRating(car);
+            
+            // Formu sıfırla
+            this.reset();
+            syncUserForms();
+            ratingInput.value = 5;
+            starText.textContent = '5/5';
+            starButtons.forEach(b => {
+                b.classList.remove('text-slate-300');
+                b.classList.add('text-amber-400');
+            });
+
+            // Arayüzü güncelle
+            renderCarCards();
+            renderSelectedCarDetails();
+            renderComparisonSection();
+            // Puan rozetine kısa vurgu animasyonu uygula
+            const badgeEl = document.getElementById('car-overall-badge');
+            badgeEl.classList.add('scale-110');
+            setTimeout(() => badgeEl.classList.remove('scale-110'), 450);
+
+            if (parseFloat(newScore) < parseFloat(oldScore)) {
+                showToast(
+                    `Yorum Eklendi • Puan Düştü (${oldScore} → ${newScore})`,
+                    `${car.name} aracının genel ortalaması düşük puan nedeniyle ${newScore} seviyesine geriledi.`,
+                    'down'
+                );
+            } else if (parseFloat(newScore) > parseFloat(oldScore)) {
+                showToast(
+                    `Yorum Eklendi • Puan Yükseldi (${oldScore} → ${newScore})`,
+                    `${car.name} aracının genel ortalaması ${newScore} seviyesine yükseldi.`,
+                    'up'
+                );
+            } else {
+                showToast('Teşekkürler!', `${car.name} için deneyiminiz yayınlandı (Genel Puan: ${newScore}).`, 'success');
+            }
+        });
+
+        // Sayfa Yüklendiğinde Başlat
+        window.addEventListener('DOMContentLoaded', () => {
+            initThemeTemplate();
+            loadAuthState();
+            renderCarCards();
+            renderSelectedCarDetails();
+            renderComparisonSection();
+        });
+
+        // 5. İKİ SEÇENEKLİ TEMA YÖNETİMİ (AÇIK / KOYU)
+        let activeSurfaceMode = 'light';
+
+        function initThemeTemplate() {
+            try {
+                const savedMode = localStorage.getItem('ridepulse_theme_mode');
+                if (savedMode === 'dark' || savedMode === 'light') {
+                    activeSurfaceMode = savedMode;
+                }
+            } catch (err) {}
+
+            setSurfaceMode(activeSurfaceMode, false);
+        }
+
+        function setSurfaceMode(mode, notify = true) {
+            activeSurfaceMode = mode;
+            const root = document.documentElement;
+            const lightBtn = document.getElementById('mode-light-btn');
+            const darkBtn = document.getElementById('mode-dark-btn');
+
+            if (mode === 'dark') {
+                root.classList.add('dark-mode');
+                if (darkBtn) darkBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-2xs transition-all';
+                if (lightBtn) lightBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200 transition-all';
+            } else {
+                root.classList.remove('dark-mode');
+                if (lightBtn) lightBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition-all';
+                if (darkBtn) darkBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all';
+            }
+
+            try {
+                localStorage.setItem('ridepulse_theme_mode', mode);
+            } catch (err) {}
+
+            if (notify) {
+                showToast('Tema Değiştirildi', mode === 'dark' ? 'Koyu tema etkinleştirildi.' : 'Açık tema etkinleştirildi.', 'success');
+            }
+            if (typeof renderComparisonSection === 'function') {
+                renderComparisonSection();
+            }
+        }
+
+        // 6. D3.JS RADAR & DİNAMİK METRİK KARŞILAŞTIRMA ALTYAPISI
+        function parseNumericSpec(car, labelKeyword, fallback = 0) {
+            const spec = (car.specs || []).find(s => s.label.toLowerCase().includes(labelKeyword));
+            if (!spec) return fallback;
+            const match = String(spec.value).replace(',', '.').match(/[\d.]+/);
+            return match ? parseFloat(match[0]) : fallback;
+        }
+
+        function getSpecDisplayValue(car, labelKeyword, fallback = '-') {
+            const spec = (car.specs || []).find(s => s.label.toLowerCase().includes(labelKeyword));
+            return spec ? spec.value : fallback;
+        }
+
+        function updateCompareSlot(slotIndex, newCarId) {
+            compareCarIds[slotIndex] = newCarId;
+            renderComparisonSection();
+        }
+
+        function resetComparison() {
+            compareCarIds = carsData.slice(0, 3).map(c => c.id);
+            compareCategoryFilter = 'all';
+            setCompareFilter('all', false);
+            renderComparisonSection();
+            showToast('Karşılaştırma Sıfırlandı', 'Varsayılan 3 model karşılaştırma alanına yüklendi.', 'success');
+        }
+
+        function setCompareFilter(filterKey, shouldRender = true) {
+            compareCategoryFilter = filterKey;
+            document.querySelectorAll('.compare-filter-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-filter') === filterKey;
+                btn.className = isActive
+                    ? 'compare-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-2xs transition'
+                    : 'compare-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition';
+            });
+            if (shouldRender) renderComparisonSection();
+        }
+
+        function renderComparisonSection() {
+            const selectorsEl = document.getElementById('compare-selectors');
+            const matrixEl = document.getElementById('compare-matrix-cards');
+            const legendEl = document.getElementById('compare-radar-legend');
+            if (!selectorsEl || !matrixEl) return;
+
+            // Seçili 3 aracı doğrula
+            const selectedCars = compareCarIds.map((id, idx) => {
+                return carsData.find(c => c.id === id) || carsData[idx % carsData.length];
+            });
+
+            // 1. Üstteki 3 Renk Kodlu Seçici Kartı Çiz
+            selectorsEl.innerHTML = selectedCars.map((car, idx) => {
+                const theme = COMPARE_SLOT_THEMES[idx];
+                const overall = calculateOverallRating(car);
+                return `
+                    <div class="compare-metric-card bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-2xs flex items-center gap-3">
+                        <div class="w-16 h-12 rounded-xl overflow-hidden bg-slate-100 shrink-0 relative">
+                            <img src="${car.image}" onerror="this.src='${car.fallbackImage}'" alt="${car.name}" class="w-full h-full object-cover">
+                            <span class="absolute top-1 left-1 w-2.5 h-2.5 rounded-full ${theme.dotClass} ring-2 ring-white"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md border ${theme.badgeBg}">
+                                    ${theme.label}
+                                </span>
+                                <span class="text-xs font-extrabold text-amber-500">★ ${overall}</span>
+                            </div>
+                            <select onchange="updateCompareSlot(${idx}, this.value)" aria-label="${theme.label} Seçimi"
+                                class="w-full text-xs sm:text-sm font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                ${carsData.map(opt => `
+                                    <option value="${opt.id}" ${opt.id === car.id ? 'selected' : ''}>${opt.name}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. D3.js Çok Eksenli Radar Grafiğini Çiz
+            renderD3RadarChart(selectedCars);
+
+            // Radar Lejantı
+            if (legendEl) {
+                legendEl.innerHTML = selectedCars.map((car, idx) => {
+                    const theme = COMPARE_SLOT_THEMES[idx];
+                    return `
+                        <button type="button" onclick="selectCar('${car.id}', true)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 hover:border-brand-400 transition">
+                            <span class="w-2.5 h-2.5 rounded-full ${theme.dotClass}"></span>
+                            <span class="text-slate-700 truncate max-w-[115px]">${car.name}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // 3. Dinamik Bar Matrisi Kartlarını Oluştur
+            const metricsConfig = [
+                {
+                    key: 'power',
+                    group: 'perf',
+                    title: 'Motor Gücü',
+                    icon: 'fa-gauge-high',
+                    higherIsBetter: true,
+                    winnerLabel: 'En Güçlü',
+                    getNum: c => parseNumericSpec(c, 'gücü', 90),
+                    getDisplay: c => getSpecDisplayValue(c, 'gücü', '-')
+                },
+                {
+                    key: 'accel',
+                    group: 'perf',
+                    title: '0-100 km/s Hızlanma',
+                    icon: 'fa-stopwatch',
+                    higherIsBetter: false,
+                    winnerLabel: 'En Seri',
+                    getNum: c => parseNumericSpec(c, '0-100', 12),
+                    getDisplay: c => getSpecDisplayValue(c, '0-100', '-')
+                },
+                {
+                    key: 'trunk',
+                    group: 'utility',
+                    title: 'Bagaj Hacmi',
+                    icon: 'fa-suitcase-rolling',
+                    higherIsBetter: true,
+                    winnerLabel: 'En Geniş',
+                    getNum: c => parseNumericSpec(c, 'bagaj', 380),
+                    getDisplay: c => getSpecDisplayValue(c, 'bagaj', '-')
+                },
+                {
+                    key: 'economy',
+                    group: 'utility',
+                    title: 'Yakıt / Menzil Verimi',
+                    icon: 'fa-gas-pump',
+                    higherIsBetter: true,
+                    winnerLabel: 'En Verimli',
+                    getNum: c => getDynamicCategoryRatings(c).yakit,
+                    getDisplay: c => getSpecDisplayValue(c, 'yakıt', getSpecDisplayValue(c, 'menzil', '-'))
+                },
+                {
+                    key: 'comfort',
+                    group: 'scores',
+                    title: 'Sürüş Konforu Puanı',
+                    icon: 'fa-couch',
+                    higherIsBetter: true,
+                    winnerLabel: 'En Konforlu',
+                    getNum: c => getDynamicCategoryRatings(c).konfor,
+                    getDisplay: c => `${getDynamicCategoryRatings(c).konfor.toFixed(1)} / 5.0`
+                },
+                {
+                    key: 'overall',
+                    group: 'scores',
+                    title: 'Genel Kullanıcı Ortalaması',
+                    icon: 'fa-star',
+                    higherIsBetter: true,
+                    winnerLabel: 'Topluluk Lideri',
+                    getNum: c => parseFloat(calculateOverallRating(c)),
+                    getDisplay: c => `${calculateOverallRating(c)} / 5.0 (${c.reviews.length} yorum)`
+                }
+            ];
+
+            const visibleMetrics = compareCategoryFilter === 'all'
+                ? metricsConfig
+                : metricsConfig.filter(m => m.group === compareCategoryFilter);
+
+            matrixEl.innerHTML = visibleMetrics.map(metric => {
+                const rawValues = selectedCars.map(c => metric.getNum(c));
+                const validNums = rawValues.filter(v => v > 0);
+                const maxVal = validNums.length ? Math.max(...validNums) : 1;
+                const minVal = validNums.length ? Math.min(...validNums) : 1;
+                const bestVal = metric.higherIsBetter ? maxVal : minVal;
+
+                const barsHTML = selectedCars.map((car, idx) => {
+                    const theme = COMPARE_SLOT_THEMES[idx];
+                    const num = rawValues[idx];
+                    const disp = metric.getDisplay(car);
+                    const isWinner = num > 0 && Math.abs(num - bestVal) < 0.001;
+
+                    let widthPct = 50;
+                    if (num > 0) {
+                        if (metric.higherIsBetter) {
+                            widthPct = Math.max(22, Math.min(100, (num / maxVal) * 100));
+                        } else {
+                            widthPct = Math.max(22, Math.min(100, (minVal / num) * 100));
+                        }
+                    }
+
+                    return `
+                        <div>
+                            <div class="flex items-center justify-between text-[11px] mb-1 gap-2">
+                                <span class="font-bold text-slate-700 truncate flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full ${theme.dotClass} shrink-0"></span>
+                                    ${car.name}
+                                </span>
+                                <span class="font-extrabold ${isWinner ? 'text-brand-600' : 'text-slate-600'} shrink-0">
+                                    ${disp}
+                                </span>
+                            </div>
+                            <div class="compare-bar-track w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${theme.barClass} rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="compare-metric-card bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                                <i class="fa-solid ${metric.icon} text-brand-600"></i> ${metric.title}
+                            </span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <i class="fa-solid fa-trophy text-amber-500 mr-0.5"></i> ${metric.winnerLabel}
+                            </span>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${barsHTML}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderD3RadarChart(selectedCars) {
+            const container = document.getElementById('d3-radar-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (typeof d3 === 'undefined') {
+                container.innerHTML = '<p class="text-xs text-slate-400">Görsel grafik yüklenemedi.</p>';
+                return;
+            }
+
+            const isDark = document.documentElement.classList.contains('dark-mode');
+            const gridStroke = isDark ? '#334155' : '#cbd5e1';
+            const labelFill = isDark ? '#cbd5e1' : '#334155';
+
+            const axes = [
+                { key: 'konfor', label: 'Konfor' },
+                { key: 'yakit', label: 'Ekonomi' },
+                { key: 'performans', label: 'Performans' },
+                { key: 'fiyatPerformans', label: 'Fiyat/Perf.' },
+                { key: 'genel', label: 'Genel Skor' }
+            ];
+
+            const width = 310;
+            const height = 285;
+            const radius = 92;
+            const maxValue = 5;
+            const angleSlice = (Math.PI * 2) / axes.length;
+
+            const svg = d3.select(container)
+                .append('svg')
+                .attr('viewBox', `0 0 ${width} ${height}`)
+                .attr('class', 'w-full max-w-[320px] h-auto overflow-visible');
+
+            const g = svg.append('g')
+                .attr('transform', `translate(${width / 2}, ${height / 2 + 4})`);
+
+            // Eş merkezli 5 ölçek halkası (1.0 - 5.0)
+            for (let level = 1; level <= 5; level++) {
+                const r = (radius / 5) * level;
+                g.append('circle')
+                    .attr('r', r)
+                    .style('fill', 'none')
+                    .style('stroke', gridStroke)
+                    .style('stroke-dasharray', level === 5 ? 'none' : '3,3')
+                    .style('stroke-opacity', level === 5 ? 0.85 : 0.6);
+            }
+
+            // Eksen çizgileri ve etiketleri
+            axes.forEach((axis, i) => {
+                const angle = i * angleSlice - Math.PI / 2;
+                const x2 = Math.cos(angle) * radius;
+                const y2 = Math.sin(angle) * radius;
+
+                g.append('line')
+                    .attr('x1', 0)
+                    .attr('y1', 0)
+                    .attr('x2', x2)
+                    .attr('y2', y2)
+                    .style('stroke', gridStroke)
+                    .style('stroke-width', '1px');
+
+                const lx = Math.cos(angle) * (radius + 22);
+                const ly = Math.sin(angle) * (radius + 18);
+
+                g.append('text')
+                    .attr('x', lx)
+                    .attr('y', ly)
+                    .attr('dy', '0.35em')
+                    .style('text-anchor', Math.abs(lx) < 8 ? 'middle' : (lx > 0 ? 'start' : 'end'))
+                    .style('font-size', '10.5px')
+                    .style('font-weight', '700')
+                    .style('fill', labelFill)
+                    .text(axis.label);
+            });
+
+            const radarLine = d3.lineRadial()
+                .radius(d => (d.value / maxValue) * radius)
+                .angle((d, i) => i * angleSlice)
+                .curve(d3.curveLinearClosed);
+
+            // Seçili 3 araç için çokgen alanları çiz
+            selectedCars.forEach((car, idx) => {
+                const theme = COMPARE_SLOT_THEMES[idx];
+                const dyn = getDynamicCategoryRatings(car);
+                const overall = parseFloat(calculateOverallRating(car));
+
+                const dataPoints = [
+                    { axis: 'Konfor', value: dyn.konfor },
+                    { axis: 'Ekonomi', value: dyn.yakit },
+                    { axis: 'Performans', value: dyn.performans },
+                    { axis: 'Fiyat/Perf.', value: dyn.fiyatPerformans },
+                    { axis: 'Genel Skor', value: overall }
+                ];
+
+                g.append('path')
+                    .datum(dataPoints)
+                    .attr('d', radarLine)
+                    .style('fill', theme.hex)
+                    .style('fill-opacity', 0.16)
+                    .style('stroke', theme.hex)
+                    .style('stroke-width', '2.4px');
+
+                dataPoints.forEach((pt, i) => {
+                    const angle = i * angleSlice - Math.PI / 2;
+                    const r = (pt.value / maxValue) * radius;
+                    g.append('circle')
+                        .attr('cx', Math.cos(angle) * r)
+                        .attr('cy', Math.sin(angle) * r)
+                        .attr('r', 3.6)
+                        .style('fill', theme.hex)
+                        .style('stroke', '#ffffff')
+                        .style('stroke-width', '1.4px')
+                        .append('title')
+                        .text(`${car.name} • ${pt.axis}: ${pt.value.toFixed(1)} / 5.0`);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
